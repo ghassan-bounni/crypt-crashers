@@ -1,0 +1,1496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17121e">
+<meta name="description" content="A mobile dungeon-crawl card game for friends: open doors, fight monsters, loot gear, curse rivals and race to level 10.">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Crypt Crashers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Pirata+One&display=swap">
+<style>
+/* Layout: one-column phone table. Rivals across the top, the dungeon (current door / fight) in the middle, your gear and hand along the bottom like cards held in front of you. */
+:root{
+  --stone:#17121e; --stone-2:#1f1828; --panel:#251d31; --panel-2:#30263f; --line:#43375a;
+  --bone:#efe4cc; --dim:#a99cb5; --brass:#dca94b; --brass-ink:#2b1d05;
+  --paper:#f2e6cc; --paper-2:#e6d6b4; --ink:#2a2130; --ink-dim:#6d5f72;
+  --t-monster:#a6372c; --t-curse:#6c43a3; --t-kin:#2b7c6f; --t-calling:#3a5ea6;
+  --t-modifier:#b6632a; --t-gear:#87661d; --t-oneshot:#4a7a2b; --t-levelup:#a97c12;
+  --good:#7cc57f; --bad:#ec6f61;
+  --f-display:"Pirata One","Luminari","Papyrus",fantasy,serif;
+  --f-body:"Alegreya Sans","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--stone);color:var(--bone);font-family:var(--f-body);font-size:15px;line-height:1.35;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 70% at 50% 35%,transparent 40%,rgba(0,0,0,.45) 100%),repeating-linear-gradient(0deg,transparent 0 46px,rgba(255,255,255,.018) 46px 48px),repeating-linear-gradient(90deg,transparent 0 92px,rgba(255,255,255,.014) 92px 94px)}
+[hidden]{display:none!important}
+.turnmark{color:var(--brass);font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#app{position:relative;height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:8px;box-sizing:border-box}
+
+header{display:flex;align-items:center;gap:10px}
+.logo{font-family:var(--f-display);font-size:26px;line-height:1;color:var(--brass);letter-spacing:.5px;margin:0}
+.turninfo{flex:1;min-width:0;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;color:var(--bone)}
+
+#rivals{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px}
+.rival{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;min-width:0}
+.rival.now{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset}
+.rival .lv{grid-row:span 2;font-family:var(--f-display);font-size:28px;line-height:1;color:var(--c)}
+.rival .nm{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rival .sub{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+#table{flex:1;min-height:0;overflow-y:auto;background:var(--stone-2);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;position:relative}
+.prompt{font-family:var(--f-display);font-size:24px;line-height:1.1;text-align:center;color:var(--bone);margin:6px 0 0;text-wrap:balance}
+.hint{font-size:13.5px;color:var(--dim);text-align:center;margin:0;text-wrap:balance}
+.focus{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.log{margin-top:auto;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--dim)}
+.log b{color:var(--bone);font-weight:700}
+.log .new{color:var(--bone)}
+.log button{background:none;border:0;padding:0;color:var(--brass);font-size:12.5px;align-self:flex-start;text-decoration:underline}
+
+.combat{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center}
+.side .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)}
+.side .who{font-weight:800;font-size:15px}
+.side .pw{font-family:var(--f-display);font-size:46px;line-height:1}
+.side.hero .pw{color:var(--brass)}
+.side.mon .pw{color:var(--bad)}
+.side .brk{font-size:12px;color:var(--dim)}
+.side .helper{font-size:12.5px;color:var(--good)}
+.vs{align-self:center;font-family:var(--f-display);font-size:22px;color:var(--dim)}
+.verdict{text-align:center;font-weight:800;font-size:15px;padding:6px;border-radius:8px;background:var(--panel)}
+.verdict.good{color:var(--good)} .verdict.bad{color:var(--bad)}
+.modchip{font-size:11.5px;font-weight:700;color:var(--t-modifier);background:var(--paper);border-radius:6px;padding:1px 6px}
+
+.die-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(10,7,14,.72);border-radius:14px;z-index:3}
+.die{width:72px;height:72px;border-radius:14px;background:var(--paper);color:var(--ink);font-family:var(--f-display);font-size:48px;display:grid;place-items:center;box-shadow:0 6px 0 var(--paper-2)}
+.die.roll{animation:wob .12s infinite alternate}
+@keyframes wob{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.die-cap{font-weight:800;text-align:center;max-width:26ch}
+
+#actions{display:flex;gap:8px;min-height:46px}
+.btn{flex:1;border:0;border-radius:11px;padding:11px 12px;font-weight:800;font-size:16px;background:var(--panel-2);color:var(--bone);border:1px solid var(--line)}
+.btn.primary{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
+.btn.danger{background:#5a2620;border-color:#7e352c}
+.btn:disabled{opacity:.45;cursor:default}
+.waiting{flex:1;display:grid;place-items:center;font-size:14px;color:var(--dim);border:1px dashed var(--line);border-radius:11px}
+
+#me{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.me-lv{font-family:var(--f-display);font-size:30px;line-height:1;color:var(--brass)}
+.me-stats{font-size:13px;color:var(--dim);line-height:1.2}
+.me-stats b{color:var(--bone);font-size:15px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700}
+.chip.kin{border-color:var(--t-kin);color:#8fd7c9}
+.chip.calling{border-color:var(--t-calling);color:#a9c0f2}
+.chip.empty{color:var(--dim);font-weight:500}
+.spacer{flex:1}
+
+.rowlabel{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:0 0 4px;display:flex;justify-content:space-between}
+.cards{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;min-height:96px}
+.cards.hand{min-height:112px}
+.empty-row{font-size:13px;color:var(--dim);align-self:center;padding:0 4px}
+
+.card{flex:0 0 auto;width:76px;height:106px;border-radius:8px;border:0;padding:0;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;text-align:left;position:relative;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.cards.hand .card{width:80px;height:110px}
+.card .ct{background:var(--tc);color:#fff;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:3px 6px;display:flex;gap:4px;align-items:baseline}
+.card .ct span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .ct b{font-size:12px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.card .ic{display:grid;place-items:center;height:34px;margin-top:4px}
+.card .ic svg{width:28px;height:28px;stroke:var(--tc);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.card .cn{font-family:var(--f-display);font-size:14px;line-height:1.02;padding:2px 6px 0;flex:1;overflow:hidden}
+.card.off{opacity:.55}
+.card.off::after{content:"inactive";position:absolute;left:5px;bottom:4px;font-size:9.5px;font-weight:800;color:var(--ink-dim);text-transform:uppercase}
+.card.live{box-shadow:0 0 0 2px var(--brass),0 0 14px rgba(220,169,75,.45)}
+.card.big{width:120px;height:166px}
+.card.big .cn{font-size:19px}
+.card.big .ic{height:56px}.card.big .ic svg{width:44px;height:44px}
+.card.big .ct{font-size:11px}.card.big .ct b{font-size:15px}
+.card.mid{width:96px;height:134px}
+.card.mid .cn{font-size:17px}
+.card.mid .ic{height:44px}.card.mid .ic svg{width:36px;height:36px}
+.card.mid .ct b{font-size:14px}
+.cards:has(.empty-row){min-height:0}
+.card.sel{outline:3px solid var(--brass);outline-offset:1px}
+.t-monster{--tc:var(--t-monster)} .t-curse{--tc:var(--t-curse)} .t-kin{--tc:var(--t-kin)} .t-calling{--tc:var(--t-calling)}
+.t-modifier{--tc:var(--t-modifier)} .t-gear{--tc:var(--t-gear)} .t-oneshot{--tc:var(--t-oneshot)} .t-levelup{--tc:var(--t-levelup)}
+
+#sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,5,12,.66)}
+.sheet-in{width:100%;max-width:560px;max-height:86%;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:12px;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.sheet-in h2{font-family:var(--f-display);font-weight:400;font-size:28px;line-height:1.05;margin:0;text-wrap:balance}
+.sheet-in h3{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:6px 0 0}
+.sheet-in p{margin:0;max-width:65ch}
+.sheet-btns{display:flex;flex-direction:column;gap:8px}
+.sheet-btns .btn{flex:none}
+.detail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+.detail .txt{display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.detail .meta{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
+.detail .badstuff{border-left:3px solid var(--bad);padding-left:8px}
+.detail .flavor{font-style:italic;color:var(--dim)}
+.gridpick{display:flex;flex-wrap:wrap;gap:6px}
+.tgt{display:flex;align-items:center;gap:10px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left}
+.tgt .lv{font-family:var(--f-display);font-size:26px;color:var(--c);line-height:1;min-width:28px}
+.tgt .info{flex:1;min-width:0}
+.tgt .sub{font-size:12.5px;color:var(--dim)}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);font-size:20px;font-weight:800}
+.stepper span{font-weight:800;font-size:18px;min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.rules{display:flex;flex-direction:column;gap:8px;font-size:14.5px}
+.rules ol,.rules ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+
+#toast{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;background:var(--paper);color:var(--ink);font-weight:800;font-size:14px;border-radius:10px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.5);max-width:90%;text-align:center}
+
+.intro{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;flex:1;padding-block:20px}
+.intro h1{font-family:var(--f-display);font-weight:400;font-size:clamp(48px,14vw,72px);line-height:.9;color:var(--brass);margin:0}
+.intro .tag{max-width:34ch;color:var(--dim);font-size:16px;margin:0}
+.intro .fan{display:flex;justify-content:center;margin:6px 0 4px}
+.intro .fan .card{margin:0 -14px;transform:rotate(var(--r));pointer-events:none}
+.intro .opts{display:flex;gap:8px;width:100%;max-width:340px}
+.intro .opts .btn.on{border-color:var(--brass);color:var(--brass)}
+.intro .go{width:100%;max-width:340px;flex:none}
+.intro .iconbtn{flex:none}
+.winner{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding-block:16px}
+.winner .crown{font-family:var(--f-display);font-size:44px;line-height:1;color:var(--brass)}
+@media (prefers-reduced-motion:reduce){.die.roll,.sheet-in{animation:none}}
+@media (max-height:690px){.cards{min-height:88px}.card{width:66px;height:92px}.cards.hand .card{width:70px;height:98px}.card .ic{height:26px}.card .ic svg{width:22px;height:22px}.cards.hand{min-height:100px}}
+.field{display:flex;flex-direction:column;gap:4px;width:100%;max-width:340px;text-align:left}
+.field label,.flabel{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:16px;color:var(--bone);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+textarea{min-height:64px;resize:vertical}
+.row{display:flex;gap:8px;width:100%;max-width:340px}
+.row>*{min-width:0}
+.intro .btn{flex:none}
+.intro .row .btn{flex:1}
+.intro .row input{flex:1}
+.intro .row [data-act="join"]{flex:none;padding-inline:22px}
+.intro [data-act="create"]{width:100%;max-width:340px}
+.intro .opts .btn{flex:1}
+.or{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.12em}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.note{font-size:13px;color:var(--dim);max-width:36ch;margin:0;text-align:center}
+.note.warn{color:var(--bad)}
+.recent{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:340px}
+.recent button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-weight:800;letter-spacing:.12em;color:var(--bone)}
+.code{font-family:var(--f-display);font-size:56px;line-height:1;color:var(--brass);letter-spacing:.08em;user-select:all}
+.lobby{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;flex:1;overflow-y:auto;padding-block:12px}
+.seats{display:flex;flex-direction:column;gap:6px;width:100%;max-width:380px}
+.seat{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left}
+.seat .sw{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.seat .nm{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .tag{font-size:12px;color:var(--dim)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-left:5px;vertical-align:middle}
+.dot.off{background:var(--line)}
+.toggles{display:flex;flex-direction:column;gap:6px;width:100%;max-width:380px;text-align:left}
+.toggles label{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700}
+.toggles input{width:20px;height:20px;accent-color:var(--brass)}
+.toggles .sub{font-weight:400;font-size:12.5px;color:var(--dim)}
+.cback{flex:0 0 auto;width:96px;height:134px;border-radius:8px;background:repeating-linear-gradient(45deg,var(--panel-2) 0 8px,var(--panel) 8px 16px);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--f-display);color:var(--dim);font-size:18px}
+.pending{opacity:.6;pointer-events:none}
+.countdown{font-variant-numeric:tabular-nums}
+.ed-list{display:flex;flex-direction:column;gap:6px}
+.ed-item{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ed-item .info{flex:1;min-width:0}
+.ed-item .info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-item .sub{font-size:12.5px;color:var(--dim)}
+.ed-item button{flex:none}
+.ed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ed-grid .wide{grid-column:1/-1}
+.ed-grid .field{max-width:none}
+.screen{display:flex;flex-direction:column;gap:12px;flex:1;overflow-y:auto;padding-block:8px}
+.screen h2{font-family:var(--f-display);font-weight:400;font-size:30px;margin:0;color:var(--brass)}
+.screen p{margin:0;max-width:65ch}
+.card .cust{position:absolute;right:4px;bottom:3px;font-size:9px;font-weight:800;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.06em}
+.netbar{font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.netbar b{color:var(--brass);letter-spacing:.1em}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <button class="iconbtn" data-act="home" id="homebtn" hidden aria-label="Back to menu">Menu</button>
+    <h1 class="logo">Crypt Crashers</h1>
+    <div class="turninfo" id="turninfo"></div>
+    <button class="iconbtn" data-act="rules" id="rulesbtn">Rules</button>
+  </header>
+  <div id="screen" class="intro"></div>
+  <div id="game" hidden style="display:contents">
+    <div id="rivals"></div>
+    <div id="table"></div>
+    <div id="actions"></div>
+    <div id="me"></div>
+    <div><p class="rowlabel"><span>Equipped</span><span id="gearsum"></span></p><div class="cards" id="gear"></div></div>
+    <div><p class="rowlabel"><span>Hand</span><span id="handsum"></span></p><div class="cards hand" id="hand"></div></div>
+  </div>
+</div>
+<div id="sheet" hidden><div class="sheet-in" id="sheetbody" role="dialog" aria-modal="true"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+/* ---------- utilities ---------- */
+const $=s=>document.querySelector(s);
+let FAST=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,FAST?0:ms));
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+
+/* ---------- the cards (all original) ---------- */
+const DEFS=[];
+const mon=(n,lv,t,bad,o={})=>DEFS.push({deck:"door",type:"monster",n,lv,t,bad,lvls:1,...o});
+const curse=(n,eff,o={})=>DEFS.push({deck:"door",type:"curse",n,eff,...o});
+const mod=(n,m,td,o={})=>DEFS.push({deck:"door",type:"modifier",n,mod:m,td,...o});
+const ident=(type,n,text,o={})=>DEFS.push({deck:"door",type,n,text,c:2,...o});
+const gear=(n,slot,b,gold,o={})=>DEFS.push({deck:"tre",type:"gear",n,slot,b,gold,hands:slot==="hand"?1:0,...o});
+const shot=(n,b,gold,o={})=>DEFS.push({deck:"tre",type:"oneshot",n,b,gold,...o});
+const lvup=(n,flavor)=>DEFS.push({deck:"tre",type:"levelup",n,flavor,gold:0});
+
+// Monsters: name, level, treasures, bad stuff
+mon("Sock Gremlin",1,1,[{k:"slot",slot:"feet"}],{c:2,flavor:"It only ever takes the left one."});
+mon("Disgruntled Pigeon",1,1,[{k:"level",n:1}],{c:2,flee:1,text:"+1 to Flee. It gets bored quickly."});
+mon("Gossiping Skull",2,1,[{k:"cards",n:2}],{c:2,flavor:"Knows what you did in the last dungeon."});
+mon("Mimic Lunchbox",2,1,[{k:"slot",slot:"hand"}],{c:2,flavor:"Smells faintly of egg salad and malice."});
+mon("Moldy Bread Golem",3,1,[{k:"level",n:1}],{c:2,vs:{Mushroomfolk:3},text:"+3 against Mushroomfolk. Family feud."});
+mon("Vengeful Snowman",3,1,[{k:"slot",slot:"feet"},{k:"level",n:1}],{flavor:"Remembers every carrot ever taken."});
+mon("Feral Accordion",4,2,[{k:"level",n:1}],{c:2,vs:{Bard:4},text:"+4 against Bards. It has heard you play."});
+mon("Weeping Gargoyle",4,2,[{k:"slot",slot:"head"}],{c:2,flavor:"Cries because nobody looks up."});
+mon("Overcaffeinated Imp",5,2,[{k:"hand"}],{flee:-1,text:"-1 to Flee. It is very, very fast."});
+mon("Haunted Wardrobe",6,2,[{k:"slot",slot:"body"}],{c:2,flavor:"Full of coats. Some of them are former adventurers."});
+mon("Spore Baron",6,2,[{k:"level",n:1}],{ignoreKin:"Mushroomfolk",text:"Will not pursue Mushroomfolk."});
+mon("Tax Wraith",7,2,[{k:"best"}],{flavor:"Has a form for that. Has a form for everything."});
+mon("Lich Intern",8,2,[{k:"level",n:2}],{flavor:"Unpaid, undead and deeply resentful."});
+mon("Swamp Hag",8,2,[{k:"level",n:1},{k:"hand"}],{flavor:"Her stew has opinions."});
+mon("Clockwork Minotaur",10,3,[{k:"level",n:2}],{flavor:"Tick. Tock. Charge."});
+mon("Gelatinous Landlord",10,3,[{k:"slot",slot:"body"},{k:"slot",slot:"feet"}],{vs:{Scavenger:3},text:"+3 against Scavengers. Keeps the deposit."});
+mon("Bureaucrat Basilisk",12,3,[{k:"level",n:2},{k:"cards",n:3}],{flavor:"One look and you're stuck in a queue forever."});
+mon("Moon Wyrm",14,4,[{k:"level",n:3}],{lvls:2,ignoreBelow:4,text:"Will not pursue anyone of level 4 or lower."});
+mon("Ninefold Hydra",16,4,[{k:"death"}],{lvls:2,flavor:"Nine heads, one shared grudge."});
+mon("Abyssal Dentist",18,5,[{k:"death"}],{lvls:2,ignoreBelow:5,text:"Will not pursue anyone of level 5 or lower."});
+mon("Kraken of the Moat",20,5,[{k:"death"}],{lvls:2,ignoreBelow:5,vs:{Ghost:-5},text:"-5 against Ghosts. It can't see you. Will not pursue anyone of level 5 or lower."});
+
+// Monster modifiers
+mod("Furious",5,1,{c:2,text:"Play on a monster: +5 to its level and +1 treasure."});
+mod("Ancient",10,2,{text:"Play on a monster: +10 to its level and +2 treasures."});
+mod("Hangry",3,1,{c:2,text:"Play on a monster: +3 to its level and +1 treasure."});
+mod("Sleepy",-5,-1,{c:2,text:"Play on a monster: -5 to its level and -1 treasure (minimum 1 level)."});
+mod("Pocket-Sized",-3,-1,{text:"Play on a monster: -3 to its level and -1 treasure (minimum 1 level)."});
+
+// Curses
+curse("Itchy Helm",{k:"slot",slot:"head"});
+curse("Leaky Boots",{k:"slot",slot:"feet"});
+curse("Rust Spell",{k:"slot",slot:"body"});
+curse("Butterfingers",{k:"slot",slot:"hand"});
+curse("Demotion",{k:"level",n:1},{c:2});
+curse("Identity Crisis",{k:"kin"});
+curse("Career Crisis",{k:"calling"});
+curse("Pickpocketed",{k:"cards",n:2});
+curse("Hex of Wobbly Knees",{k:"weak",n:3},{c:2});
+
+// Kins and callings
+ident("kin","Goblin","Your hand limit is 7 instead of 5. Items you sell are worth +100 gold each.");
+ident("kin","Ghost","You escape monsters on a roll of 3 or more instead of 5 or more.");
+ident("kin","Lizardfolk","+2 in combat while you wear no armor.");
+ident("kin","Mushroomfolk","When you die, you keep your most valuable equipped item.");
+ident("calling","Paladin","You win ties in combat.");
+ident("calling","Bard","One-shot items you play on your own side give double their bonus.");
+ident("calling","Scavenger","Draw 1 extra treasure every time you defeat a monster.");
+ident("calling","Necromancer","When a monster catches you, you may discard 2 cards to ignore its Bad Stuff.");
+
+// Gear
+gear("Saucepan Helmet","head",1,200,{c:2,flavor:"Still has bits of porridge in it."});
+gear("Horned Hat of Bluster","head",2,400);
+gear("Crown of Mild Authority","head",3,600,{req:{calling:"Paladin"}});
+gear("Thinking Cap","head",1,400,{bf:{Bard:3},text:"+3 instead if you are a Bard."});
+gear("Quilted Bathrobe","body",1,200,{c:2});
+gear("Barrel Armor","body",2,400,{big:true,flavor:"Smells of cider. You smell of cider."});
+gear("Scale Mail of Dubious Fish","body",3,600);
+gear("Moonsilver Hauberk","body",4,800,{req:{notKin:"Goblin"},text:"Too heavy for Goblins."});
+gear("Sprinting Sandals","feet",0,400,{flee:2,text:"+2 to Flee."});
+gear("Hobnail Boots","feet",1,200,{c:2});
+gear("Seven-League Slippers","feet",1,500,{flee:1,text:"+1 to Flee."});
+gear("Rusty Dagger","hand",1,100,{c:2});
+gear("Pointy Stick","hand",1,100,{c:2,flavor:"Technically a weapon."});
+gear("Rolling Pin of Justice","hand",2,300);
+gear("Lute of Concussion","hand",3,300,{req:{calling:"Bard"}});
+gear("Shield of the Sulky Knight","hand",2,400);
+gear("Holy Spatula","hand",3,600,{req:{calling:"Paladin"}});
+gear("Wand of Mild Combustion","hand",3,500,{req:{calling:"Necromancer"}});
+gear("Prybar of Plunder","hand",2,400,{bf:{Scavenger:4},text:"+4 instead if you are a Scavenger."});
+gear("Crossbow of Bad Decisions","hand",3,500,{hands:2});
+gear("Grappling Rake","hand",2,300,{hands:2});
+gear("Greataxe of Overcompensation","hand",4,600,{hands:2,big:true});
+gear("Lucky Pebble","misc",1,100,{c:2});
+gear("Necklace of Many Teeth","misc",2,400,{flavor:"Not all of them are animal teeth."});
+gear("Cape of Dramatic Flourish","misc",2,300,{req:{calling:"Bard"}});
+
+// One-shots
+shot("Sneezing Powder",2,100,{c:2});
+shot("Flask of Liquid Bravado",3,200,{c:2});
+shot("Glitter Grenade",4,200);
+shot("Bottled Thunder",5,300,{c:2});
+shot("Smoke Bomb",0,200,{escape:true,c:2,text:"Play in your own fight: you escape automatically."});
+shot("Banishing Scroll",0,300,{banish:true,text:"Play in any fight: send the monster away. Nobody gets its treasure or levels."});
+
+// Level-ups
+lvup("Win a Pie Contest","The judges were also hungry.");
+lvup("Read the Manual","Nobody reads the manual. You are a legend.");
+lvup("Inherit a Hamster","It is wise beyond its years.");
+lvup("Knighted by Mistake","The queen was aiming for the person behind you.");
+lvup("Bribe the Guild Clerk","Paperwork, smoothed.");
+lvup("Find a Shortcut","Through the kitchens, past the dragon's laundry.");
+lvup("Survive a Group Project","Nothing in the dungeon scares you now.");
+lvup("Name Your Sword","You called it Gerald. Gerald approves.");
+
+/* ---------- card text ---------- */
+const SLOT={head:"Headgear",body:"Armor",feet:"Footgear",hand:"Hand item",misc:"Trinket"};
+const SLOTWORD={head:"headgear",body:"armor",feet:"footgear",hand:"an item from your hands"};
+function cat(c){return c.type;}
+function typeLabel(c){
+  switch(c.type){
+    case "monster":return "Monster";case "curse":return "Curse";case "kin":return "Kin";case "calling":return "Calling";
+    case "modifier":return "Enhancer";case "oneshot":return "One-shot";case "levelup":return "Go up a level";
+    case "gear":return c.slot==="hand"?(c.hands===2?"Two hands":"One hand"):SLOT[c.slot];
+  }
+}
+function valLabel(c){
+  switch(c.type){
+    case "monster":return "L"+c.lv;case "gear":return c.b?"+"+c.b:(c.flee?"Flee+"+c.flee:"");
+    case "oneshot":return c.b?"+"+c.b:"";case "modifier":return (c.mod>0?"+":"")+c.mod;
+    case "levelup":return "+1";default:return "";
+  }
+}
+function badText(list){
+  return list.map(b=>{
+    switch(b.k){
+      case "slot":return b.slot==="hand"?"Lose one item from your hands.":`Lose your ${SLOTWORD[b.slot]}.`;
+      case "level":return `Lose ${pl(b.n,"level")}.`;
+      case "cards":return `Discard ${b.n} random cards from your hand.`;
+      case "hand":return "Discard your whole hand.";
+      case "best":return "Lose your most valuable equipped item.";
+      case "death":return "You die: lose all your cards, keep your level, kin and calling.";
+    }
+  }).join(" ");
+}
+function curseText(e){
+  switch(e.k){
+    case "slot":return e.slot==="hand"?"The victim loses one item from their hands.":`The victim loses their ${SLOTWORD[e.slot]}.`;
+    case "level":return "The victim loses a level.";
+    case "kin":return "The victim loses their kin.";
+    case "calling":return "The victim loses their calling.";
+    case "cards":return `The victim discards ${e.n} random cards.`;
+    case "weak":return `The victim is at -${e.n} in their next fight.`;
+  }
+}
+function describe(c){
+  const L=[];
+  if(c.type==="monster"){
+    L.push(`<span class="meta">Level ${c.lv} · ${pl(c.t,"treasure")} · ${pl(c.lvls,"level")}</span>`);
+    if(c.text)L.push(`<span>${esc(c.text)}</span>`);
+    L.push(`<span class="badstuff"><b>Bad Stuff:</b> ${badText(c.bad)}</span>`);
+  }else if(c.type==="curse"){
+    L.push(`<span class="meta">Curse · play on any rival during your turn</span>`);
+    L.push(`<span>${curseText(c.eff)} If you open a door and find this, it hits you.</span>`);
+  }else if(c.type==="gear"){
+    const req=c.req?.calling?`${c.req.calling} only. `:"";
+    L.push(`<span class="meta">${typeLabel(c)}${c.big?" · Big":""} · ${c.gold} gold</span>`);
+    L.push(`<span>${c.b?`+${c.b} in combat. `:""}${req}${c.text?esc(c.text):""}</span>`);
+    if(c.big)L.push(`<span>You can only have one Big item equipped.</span>`);
+  }else if(c.type==="oneshot"){
+    L.push(`<span class="meta">One-shot · ${c.gold} gold</span>`);
+    L.push(`<span>${c.text?esc(c.text):`Play in any fight: +${c.b} to either side. Then discard it.`}</span>`);
+  }else if(c.type==="modifier"){
+    L.push(`<span class="meta">Monster enhancer</span><span>${esc(c.text)}</span>`);
+  }else if(c.type==="levelup"){
+    L.push(`<span class="meta">Go up a level</span><span>Play any time to gain 1 level. It can't give you the winning level.</span>`);
+  }else{
+    L.push(`<span class="meta">${typeLabel(c)}</span><span>${esc(c.text)}</span><span>Play it on your turn. You can only have one ${c.type}.</span>`);
+  }
+  if(c.flavor)L.push(`<span class="flavor">${esc(c.flavor)}</span>`);
+  return L.join("");
+}
+
+/* ---------- icons ---------- */
+const ICONS={
+  monster:'<path d="M4 11a8 8 0 0 1 16 0v9l-2.7-2-2.6 2-2.7-2-2.6 2L4.7 18 4 20z"/><circle cx="9" cy="10.5" r="1.3"/><circle cx="15" cy="10.5" r="1.3"/>',
+  curse:'<path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><path d="M12 9.5a2.5 2.5 0 1 1-2.5 2.5"/>',
+  kin:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  calling:'<path d="M6 3v18"/><path d="M6 4h12l-3 4 3 4H6"/>',
+  modifier:'<path d="M12 4v16"/><path d="M5 11l7-7 7 7"/>',
+  head:'<path d="M5 15a7 7 0 0 1 14 0v3H5z"/><path d="M12 8v10"/><path d="M3 18h18"/>',
+  body:'<path d="M8 4l4 2 4-2 4 3-2 4v9H6v-9L4 7z"/>',
+  feet:'<path d="M8 3h5v9l6 3a2 2 0 0 1 1 2v3H8z"/><path d="M8 16h12"/>',
+  hand:'<path d="M20 4l-9 9"/><path d="M20 4h-4M20 4v4"/><path d="M7 12l5 5"/><path d="M9.5 14.5L4 20"/>',
+  misc:'<path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18"/>',
+  oneshot:'<path d="M10 3h4"/><path d="M10 3v6l-5 8.5A2 2 0 0 0 6.7 21h10.6a2 2 0 0 0 1.7-3.5L14 9V3"/><path d="M7 15h10"/>',
+  levelup:'<path d="M6 13l6-6 6 6"/><path d="M6 19l6-6 6 6"/>'
+};
+const iconKey=c=>c.type==="gear"?c.slot:c.type;
+/* ================= ENGINE =================
+   The whole game is one JSON state object. Only the host mutates it, through
+   apply() for player actions and hostStep() for bots and timeouts. */
+let S=null;   // the latest state (may be frozen)
+let W=null;   // working copy while applying, or S while rendering
+const COLORS=["#dca94b","#ef9a6a","#86c3e3","#c39af0","#9ed28a","#e3cf72"];
+const BOTNAMES=["Bramble","Ottoline","Vex","Grub","Moss"];
+const E=esc;
+const cd=id=>W.cards[id];
+const seat=i=>W.seats[i];
+const N=i=>`@${i}`;
+const rm=(a,x)=>{const i=a.indexOf(x);if(i>=0)a.splice(i,1);return i>=0;};
+function L(s){W.log.push(s);if(W.log.length>80)W.log.splice(0,W.log.length-80);}
+function newSeat(uid,name,bot){return {uid,name,bot:!!bot,level:1,kin:null,calling:null,eq:[],hand:[],weak:0,dead:false};}
+function initLobby(code,uid,name){return {v:1,code,status:"lobby",owner:uid,opts:{base:true,custom:true},seats:[newSeat(uid,name,false)],acks:{},log:[],cards:{},door:[],tre:[],doorD:[],treD:[],cur:0,turnNo:0,phase:"lobby",combat:null,reveal:null,dice:null,winner:null,bm:false};}
+function drawW(which){const d=which==="door"?W.door:W.tre,p=which==="door"?W.doorD:W.treD;if(!d.length&&p.length){d.push(...shuffle(p.splice(0)));L(`The ${which==="door"?"door":"treasure"} deck is reshuffled.`);}return d.length?d.pop():null;}
+function discW(id){if(id==null||!cd(id))return;(cd(id).deck==="door"?W.doorD:W.treD).push(id);}
+
+/* rules math (works on W) */
+const kinN=p=>p.kin!=null?cd(p.kin).n:null;
+const calN=p=>p.calling!=null?cd(p.calling).n:null;
+function active(p,c){const r=c.req;if(!r)return true;if(r.calling&&calN(p)!==r.calling)return false;if(r.notKin&&kinN(p)===r.notKin)return false;return true;}
+function gearBonus(p,c){if(!active(p,c))return 0;const cl=calN(p);if(c.bf&&cl&&c.bf[cl]!=null)return c.bf[cl];return c.b||0;}
+function gearTotal(p){return p.eq.reduce((a,id)=>a+gearBonus(p,cd(id)),0);}
+function kinBonus(p){return kinN(p)==="Lizardfolk"&&!p.eq.some(id=>cd(id).slot==="body")?2:0;}
+function power(p){return p.level+gearTotal(p)+kinBonus(p)-p.weak;}
+function fleeBonus(p){return p.eq.reduce((a,id)=>{const c=cd(id);return a+(active(p,c)?(c.flee||0):0);},0);}
+function handLimit(p){return kinN(p)==="Goblin"?7:5;}
+function sellVal(p,c){return c.gold?(c.gold+(kinN(p)==="Goblin"?100:0)):0;}
+function canEquip(p,c){
+  if(c.type!=="gear")return "That isn't equipment.";
+  if(c.req?.calling&&calN(p)!==c.req.calling)return `Only a ${c.req.calling} can use this.`;
+  if(c.req?.notKin&&kinN(p)===c.req.notKin)return `${c.req.notKin}s can't use this.`;
+  return null;
+}
+function equip(p,id){
+  const c=cd(id);rm(p.hand,id);const out=[];const take=x=>{rm(p.eq,x);out.push(x);};
+  if(c.slot==="hand"){let used=p.eq.filter(e=>cd(e).slot==="hand").reduce((a,e)=>a+(cd(e).hands||1),0);
+    while(used+(c.hands||1)>2){const hs=p.eq.filter(e=>cd(e).slot==="hand").sort((a,b)=>gearBonus(p,cd(a))-gearBonus(p,cd(b)));take(hs[0]);used-=cd(hs[0]).hands||1;}}
+  else if(c.slot!=="misc"){const ex=p.eq.find(e=>cd(e).slot===c.slot);if(ex!=null)take(ex);}
+  if(c.big){const ex=p.eq.find(e=>cd(e).big);if(ex!=null)take(ex);}
+  p.eq.push(id);p.hand.push(...out);return out;
+}
+function gainLevels(p,n,canWin){const b=p.level;p.level=canWin?p.level+n:Math.max(p.level,Math.min(9,p.level+n));return p.level-b;}
+function loseLevels(p,n){const b=p.level;p.level=Math.max(1,p.level-n);return b-p.level;}
+function setIdentity(i,id){const p=seat(i),c=cd(id);rm(p.hand,id);const old=p[c.type];if(old!=null)discW(old);p[c.type]=id;L(`${N(i)} becomes a <b>${E(c.n)}</b>.`);}
+function playLevelUp(i,id){const p=seat(i);if(p.level>=9)return;rm(p.hand,id);discW(id);gainLevels(p,1,false);L(`${N(i)} plays <b>${E(cd(id).n)}</b> and reaches level ${p.level}.`);}
+function sell(i,ids){
+  const p=seat(i);if(!ids.length)return;
+  const tot=ids.reduce((a,id)=>a+sellVal(p,cd(id)),0);
+  ids.forEach(id=>{if(!rm(p.hand,id))rm(p.eq,id);discW(id);});
+  const got=gainLevels(p,Math.floor(tot/1000),false);
+  L(`${N(i)} sells ${pl(ids.length,"item")} for ${tot} gold${got?` and buys ${pl(got,"level")}`:""}.`);
+}
+
+/* bad stuff & curses */
+function loseSlot(p,slot){const it=p.eq.filter(id=>cd(id).slot===slot);if(!it.length)return null;const l=it.sort((a,b)=>gearBonus(p,cd(b))-gearBonus(p,cd(a)))[0];rm(p.eq,l);discW(l);return cd(l);}
+function loseRandom(p,n){let k=0;for(;k<n&&p.hand.length;k++)discW(p.hand.splice(rnd(p.hand.length),1)[0]);return k;}
+function die(i){
+  const p=seat(i);let keep=null;
+  if(kinN(p)==="Mushroomfolk"&&p.eq.length)keep=p.eq.slice().sort((a,b)=>(cd(b).gold||0)-(cd(a).gold||0))[0];
+  [...p.eq,...p.hand].forEach(id=>{if(id!==keep)discW(id);});
+  p.eq=keep!=null?[keep]:[];p.hand=[];p.dead=true;
+  L(`${N(i)} dies${keep!=null?`, but the spores keep the ${E(cd(keep).n)} safe`:""}. New cards come next turn.`);
+}
+function applyBad(i,list,mname){
+  const p=seat(i),m=[];
+  for(const b of list){
+    if(b.k==="slot"){const l=loseSlot(p,b.slot);m.push(l?`loses the ${E(l.n)}`:`has no ${SLOT[b.slot].toLowerCase()} to lose`);}
+    else if(b.k==="level"){const d=loseLevels(p,b.n);m.push(d?`loses ${pl(d,"level")}`:"can't drop below level 1");}
+    else if(b.k==="cards")m.push(`discards ${pl(loseRandom(p,b.n),"card")}`);
+    else if(b.k==="hand"){const n=p.hand.length;p.hand.forEach(discW);p.hand=[];m.push(`discards their whole hand (${n})`);}
+    else if(b.k==="best"){if(p.eq.length){const l=p.eq.slice().sort((a,b)=>(cd(b).gold||0)-(cd(a).gold||0))[0];rm(p.eq,l);discW(l);m.push(`loses the ${E(cd(l).n)}`);}else m.push("has nothing worth taking");}
+    else if(b.k==="death"){die(i);return;}
+  }
+  if(m.length)L(`Bad Stuff from the ${E(mname)}: ${N(i)} ${m.join(", ")}.`);
+  else L(`The ${E(mname)} catches ${N(i)}, but nothing else happens.`);
+}
+function curseUseful(t,c){const e=c.eff;if(e.k==="slot")return t.eq.some(x=>cd(x).slot===e.slot);if(e.k==="level")return t.level>1;if(e.k==="kin")return t.kin!=null;if(e.k==="calling")return t.calling!=null;if(e.k==="cards")return t.hand.length>0;return t.weak===0;}
+function applyCurse(ti,id,by){
+  const t=seat(ti),c=cd(id),e=c.eff;let r="";
+  if(e.k==="slot"){const l=loseSlot(t,e.slot);r=l?`loses the ${E(l.n)}`:"has nothing there to lose";}
+  else if(e.k==="level")r=loseLevels(t,e.n||1)?"loses a level":"is already level 1";
+  else if(e.k==="kin"){if(t.kin!=null){r=`stops being a ${E(cd(t.kin).n)}`;discW(t.kin);t.kin=null;}else r="has no kin to lose";}
+  else if(e.k==="calling"){if(t.calling!=null){r=`stops being a ${E(cd(t.calling).n)}`;discW(t.calling);t.calling=null;}else r="has no calling to lose";}
+  else if(e.k==="cards")r=`discards ${pl(loseRandom(t,e.n||1),"card")}`;
+  else if(e.k==="weak"){t.weak=e.n||3;r=`fights at -${t.weak} next time`;}
+  L(`${by!=null?`${N(by)} curses ${N(ti)} with`:`${N(ti)} walks into`} <b>${E(c.n)}</b>: ${N(ti)} ${r}.`);
+  discW(id);
+}
+
+/* combat */
+function vsBonus(c,K){if(!c.vs)return 0;const p=seat(K.hero),k=kinN(p),cl=calN(p);let s=0;if(k&&c.vs[k])s+=c.vs[k];if(cl&&c.vs[cl])s+=c.vs[cl];return s;}
+function monLevel(m,K){const c=cd(m.id);return Math.max(1,c.lv+m.mod+vsBonus(c,K));}
+function heroSide(K){return power(seat(K.hero))+(K.helper!=null?power(seat(K.helper)):0)+K.heroMod;}
+function monSide(K){return K.ms.reduce((a,m)=>a+monLevel(m,K),0);}
+function paladin(K){return calN(seat(K.hero))==="Paladin";}
+function heroWins(K){const h=heroSide(K),m=monSide(K);return paladin(K)?h>=m:h>m;}
+function needToWin(K){return Math.max(0,monSide(K)-heroSide(K)+(paladin(K)?0:1));}
+function needToStop(K){return heroSide(K)-monSide(K)+(paladin(K)?1:0);}
+function treasureCount(K){return K.ms.reduce((a,m)=>a+Math.max(0,cd(m.id).t+m.td),0);}
+function shotValue(i,c,side,K){return (c.b||0)*(side==="hero"&&calN(seat(i))==="Bard"&&(i===K.hero||i===K.helper)?2:1);}
+
+function startCombat(h,id){
+  W.combat={hero:h,helper:null,reward:0,ms:[{id,mod:0,td:0}],heroMod:0,escape:false,used:[],stage:"hero",waiting:[],played:false,asked:[],botMeddled:[],ask:null,necro:null,queue:null,qi:0,deadline:0,bb:false,ba:false};
+  W.phase="combat";W.reveal=null;W.dice=null;
+  L(`${N(h)} faces the <b>${E(cd(id).n)}</b> (level ${cd(id).lv}).`);
+}
+function endCombat(){
+  const K=W.combat;if(!K)return;
+  seat(K.hero).weak=0;K.used.forEach(discW);K.ms.forEach(m=>discW(m.id));
+  W.combat=null;W.dice=null;if(W.phase!=="over")W.phase="free";
+}
+function combatPlay(i,id,side){
+  const K=W.combat,p=seat(i),c=cd(id);
+  if(c.type==="modifier"){rm(p.hand,id);K.used.push(id);const m=K.ms[0];m.mod+=c.mod;m.td+=c.td||0;L(`${N(i)} makes the ${E(cd(m.id).n)} <b>${E(c.n)}</b> (${c.mod>0?"+":""}${c.mod}).`);}
+  else if(c.type==="oneshot"){
+    if(c.escape){if(K.stage!=="hero"||(i!==K.hero&&i!==K.helper))return;rm(p.hand,id);K.used.push(id);K.escape=true;L(`${N(i)} throws a <b>${E(c.n)}</b>.`);return startFlee();}
+    rm(p.hand,id);K.used.push(id);
+    if(c.banish){const m=K.ms.shift();discW(m.id);L(`${N(i)} reads the <b>${E(c.n)}</b>. The ${E(cd(m.id).n)} vanishes.`);if(!K.ms.length){L("The fight is over. Nobody gets anything.");return endCombat();}}
+    else{const v=shotValue(i,c,side,K);if(side==="hero")K.heroMod+=v;else K.ms[0].mod+=v;L(`${N(i)} uses <b>${E(c.n)}</b>: +${v} for ${side==="hero"?N(K.hero):"the monster"}.`);}
+  }else return;
+  if(K.stage==="meddle")K.played=true;
+}
+function meddleCards(p){return p.hand.some(id=>{const c=cd(id);return c.type==="modifier"||(c.type==="oneshot"&&!c.escape);});}
+function openMeddle(){
+  const K=W.combat;
+  K.waiting=W.seats.map((s,i)=>i).filter(i=>i!==K.hero&&i!==K.helper&&meddleCards(seat(i))&&!(seat(i).bot&&K.botMeddled.includes(i)));
+  K.played=false;
+  if(!K.waiting.length)return winFight();
+  K.stage="meddle";K.deadline=Date.now()+25000;
+}
+function checkMeddleDone(){
+  const K=W.combat;if(!K||K.stage!=="meddle"||K.waiting.length)return;
+  if(K.played){K.stage="hero";K.bb=false;L(`Rivals meddled. ${N(K.hero)} can respond, fight or run.`);}
+  else if(heroWins(K))winFight();else{K.stage="hero";K.bb=false;}
+}
+function askHelp(to,offer){
+  const K=W.combat;offer=Math.max(0,Math.min(treasureCount(K),offer|0));K.asked.push(to);
+  if(seat(to).bot){if(aiAccept(to,offer))setHelper(to,offer);else L(`${N(to)} refuses to help.`);}
+  else{K.stage="helpask";K.ask={to,offer};K.deadline=Date.now()+30000;L(`${N(K.hero)} asks ${N(to)} for help, offering ${pl(offer,"treasure")}.`);}
+}
+function setHelper(to,offer){const K=W.combat;K.helper=to;K.reward=offer;K.botMeddled.push(to);L(`${N(to)} joins the fight for ${pl(offer,"treasure")}.`);}
+function answerHelp(yes){const K=W.combat;const a=K.ask;K.ask=null;K.stage="hero";if(yes)setHelper(a.to,a.offer);else L(`${N(a.to)} refuses to help.`);}
+function winFight(){
+  const K=W.combat,h=seat(K.hero);
+  const names=K.ms.map(m=>E(cd(m.id).n)).join(" and ");
+  const lv=K.ms.reduce((a,m)=>a+(cd(m.id).lvls||1),0);
+  const n=treasureCount(K)+(calN(h)==="Scavenger"?1:0);
+  const loot=[];for(let i=0;i<n;i++){const t=drawW("tre");if(t!=null)loot.push(t);}
+  let hl=[];if(K.helper!=null&&K.reward){hl=loot.splice(0,Math.min(K.reward,loot.length));seat(K.helper).hand.push(...hl);}
+  h.hand.push(...loot);gainLevels(h,lv,true);
+  L(`${N(K.hero)} defeats the ${names}${K.helper!=null?` with ${N(K.helper)}'s help`:""}: +${pl(lv,"level")}, ${pl(loot.length,"treasure")}${hl.length?` (${N(K.helper)} gets ${hl.length})`:""}.`);
+  W.reveal={kind:"loot",ids:loot,hids:hl,owner:K.hero,helper:K.helper};
+  if(h.level>=10){W.phase="over";W.winner=K.hero;L(`${N(K.hero)} reaches level 10 and wins the game!`);}
+  endCombat();
+}
+function startFlee(){
+  const K=W.combat;K.stage="flee";
+  if(K.escape){L(`${N(K.hero)} escapes in a cloud of smoke.`);return endCombat();}
+  K.queue=[];K.ms.forEach((m,mi)=>[K.hero,K.helper].forEach(f=>{if(f!=null)K.queue.push([mi,f]);}));K.qi=0;W.dice=null;
+}
+function fleeStep(){
+  const K=W.combat;
+  if(K.qi>=K.queue.length)return endCombat();
+  const [mi,f]=K.queue[K.qi],m=K.ms[mi],c=cd(m.id),p=seat(f);
+  if(p.dead){K.qi++;return fleeStep();}
+  if((c.ignoreKin&&kinN(p)===c.ignoreKin)||(c.ignoreBelow&&p.level<=c.ignoreBelow)){L(`The ${E(c.n)} doesn't bother chasing ${N(f)}.`);K.qi++;W.dice=null;return;}
+  const need=kinN(p)==="Ghost"?3:5,mod=fleeBonus(p)+(c.flee||0),val=1+rnd(6),ok=val+mod>=need;
+  W.dice={id:Math.random(),seat:f,mon:c.n,val,need,mod,ok};
+  if(ok){L(`${N(f)} rolls ${val} and gets away from the ${E(c.n)}.`);K.qi++;return;}
+  L(`${N(f)} rolls ${val}. The ${E(c.n)} catches them!`);
+  if(calN(p)==="Necromancer"&&p.hand.length>=2){
+    if(p.bot){necroPay(f);K.qi++;return;}
+    K.stage="necro";K.necro={seat:f,mi};K.deadline=Date.now()+30000;return;
+  }
+  applyBad(f,c.bad,c.n);K.qi++;
+}
+function necroPay(f){const p=seat(f);p.hand.slice().sort((a,b)=>(cd(a).gold||0)-(cd(b).gold||0)).slice(0,2).forEach(id=>{rm(p.hand,id);discW(id);});L(`${N(f)} trades 2 cards to the dead and ignores the Bad Stuff.`);}
+function necroAnswer(yes){const K=W.combat,{seat:f,mi}=K.necro;K.necro=null;K.stage="flee";if(yes)necroPay(f);else{const c=cd(K.ms[mi].id);applyBad(f,c.bad,c.n);}K.qi++;}
+
+/* turns */
+function startTurn(){
+  const p=seat(W.cur);W.turnNo++;W.phase="door";W.reveal=null;W.bm=false;
+  if(p.dead){p.dead=false;for(let i=0;i<2;i++){const a=drawW("door"),b=drawW("tre");a!=null&&p.hand.push(a);b!=null&&p.hand.push(b);}L(`${N(W.cur)} rises again with fresh cards.`);}
+  L(`<span class="turnmark">${N(W.cur)}'s turn</span>`);
+}
+function doOpen(){
+  const id=drawW("door");
+  if(id==null){L("The dungeon has run out of doors.");W.phase="over";W.winner=W.seats.map((s,i)=>i).sort((a,b)=>seat(b).level-seat(a).level)[0];return;}
+  const c=cd(id);W.reveal={kind:"door",ids:[id],owner:W.cur};
+  if(c.type==="monster")return startCombat(W.cur,id);
+  if(c.type==="curse"){applyCurse(W.cur,id,null);W.phase="post";return;}
+  seat(W.cur).hand.push(id);L(`${N(W.cur)} finds <b>${E(c.n)}</b> behind the door.`);W.phase="post";
+}
+function doLoot(){const id=drawW("door");if(id!=null){seat(W.cur).hand.push(id);W.reveal={kind:"loot1",ids:[id],owner:W.cur};}L(`${N(W.cur)} loots the room.`);W.phase="free";}
+function charityOver(i){const p=seat(i);return p.hand.length-handLimit(p);}
+function doEnd(){const ex=charityOver(W.cur);if(ex>0){if(seat(W.cur).bot)return give(seat(W.cur).hand.slice().sort((a,b)=>(cd(a).gold||0)-(cd(b).gold||0)).slice(0,ex));W.phase="charity";return;}nextTurn();}
+function give(ids){
+  const i=W.cur,p=seat(i);ids.forEach(id=>rm(p.hand,id));
+  const others=W.seats.map((s,k)=>k).filter(k=>k!==i),minL=Math.min(...others.map(k=>seat(k).level));
+  if(p.level<=minL){ids.forEach(discW);L(`${N(i)} discards ${pl(ids.length,"extra card")}.`);}
+  else{const rec=others.filter(k=>seat(k).level===minL);ids.forEach((id,n)=>seat(rec[n%rec.length]).hand.push(id));L(`${N(i)} gives ${pl(ids.length,"card")} to ${rec.map(N).join(" and ")} (charity).`);}
+  nextTurn();
+}
+function nextTurn(){W.cur=(W.cur+1)%W.seats.length;startTurn();}
+
+/* AI */
+function score(p){return power(p)+fleeBonus(p)*0.4;}
+function simEquip(p,id){const q={...p,eq:[...p.eq],hand:[...p.hand]};equip(q,id);return score(q);}
+function aiManage(i,setup){
+  const p=seat(i);
+  for(const t of ["kin","calling"])if(p[t]==null){const id=p.hand.find(x=>cd(x).type===t);if(id!=null)setIdentity(i,id);}
+  let ch=true;
+  while(ch){ch=false;for(const id of p.hand.filter(x=>cd(x).type==="gear")){if(canEquip(p,cd(id)))continue;if(simEquip(p,id)>score(p)+0.01){equip(p,id);ch=true;if(!setup)L(`${N(i)} equips the <b>${E(cd(id).n)}</b>.`);break;}}}
+  for(const id of p.hand.filter(x=>cd(x).type==="levelup"))if(p.level<9)playLevelUp(i,id);
+  if(p.level<9){
+    const s=p.hand.filter(x=>cd(x).type==="gear").sort((a,b)=>sellVal(p,cd(a))-sellVal(p,cd(b)));
+    if(s.reduce((a,id)=>a+sellVal(p,cd(id)),0)>=1000){let t=0;const pick=[];for(const id of s){pick.push(id);t+=sellVal(p,cd(id));if(t>=1000)break;}sell(i,pick);}
+  }
+  if(!setup)for(const id of p.hand.filter(x=>cd(x).type==="curse")){
+    const tgt=W.seats.map((s,k)=>k).filter(k=>k!==i).sort((a,b)=>seat(b).level-seat(a).level||power(seat(b))-power(seat(a))).find(k=>curseUseful(seat(k),cd(id)));
+    if(tgt!=null&&(seat(tgt).level>=3||seat(tgt).level>p.level)){rm(p.hand,id);applyCurse(tgt,id,i);}
+  }
+}
+function aiAccept(i,offer){
+  const K=W.combat,h=seat(K.hero),me=seat(i);
+  if(h.level>=9)return false;if(h.level>=8&&offer<2)return false;
+  if(offer<1&&Math.random()<0.8)return false;if(h.level>=me.level+3&&offer<2)return false;
+  return Math.random()<0.85;
+}
+function aiInterfere(i){
+  const K=W.combat;if(!K.ms.length||!heroWins(K))return null;
+  const h=seat(K.hero),me=seat(i),lv=K.ms.reduce((a,m)=>a+(cd(m.id).lvls||1),0);
+  if(!(h.level+lv>=10||h.level>=7||h.level>=me.level+2||Math.random()<0.25))return null;
+  const need=needToStop(K);
+  const o=me.hand.map(id=>({id,c:cd(id)})).filter(x=>(x.c.type==="modifier"&&x.c.mod>0)||(x.c.type==="oneshot"&&x.c.b>0)).map(x=>({id:x.id,v:x.c.type==="modifier"?x.c.mod:x.c.b})).sort((a,b)=>a.v-b.v);
+  const one=o.find(x=>x.v>=need);if(one)return [one.id];
+  if(o.length>=2){const t=o.slice(-2);if(t[0].v+t[1].v>=need)return t.map(x=>x.id);}
+  if(h.level+lv>=10){const b=me.hand.find(id=>cd(id).banish);if(b!=null)return [b];}
+  return null;
+}
+function botMeddle(i){
+  const K=W.combat;rm(K.waiting,i);K.botMeddled.push(i);
+  const ids=aiInterfere(i);
+  if(ids)for(const id of ids){if(!W.combat||!K.ms.length)return;combatPlay(i,id,"monster");}
+  if(W.combat)checkMeddleDone();
+}
+function aiBoost(){
+  const K=W.combat,i=K.hero,h=seat(i);if(heroWins(K)||!K.ms.length)return;
+  const need=needToWin(K),o=[];
+  for(const id of h.hand){const c=cd(id);
+    if(c.type==="oneshot"&&c.b>0)o.push({id,v:shotValue(i,c,"hero",K),k:"shot"});
+    if(c.type==="modifier"&&c.mod<0)o.push({id,v:-c.mod,k:"mod"});
+    if(c.type==="levelup"&&h.level<9)o.push({id,v:1,k:"lvl"});}
+  if(o.reduce((a,x)=>a+x.v,0)>=need){o.sort((a,b)=>b.v-a.v);let got=0;
+    for(const x of o){if(got>=need)break;if(x.k==="lvl")playLevelUp(i,x.id);else combatPlay(i,x.id,"hero");got+=x.v;}return;}
+  const ban=h.hand.find(id=>cd(id).banish);
+  if(ban!=null&&cd(K.ms[0].id).bad.some(b=>b.k==="death"||(b.k==="level"&&b.n>=2)))combatPlay(i,ban,"monster");
+}
+function botHeroStep(){
+  const K=W.combat,h=seat(K.hero);
+  if(!K.bb){K.bb=true;aiBoost();return;}
+  if(!heroWins(K)&&K.helper==null&&!K.ba){
+    K.ba=true;const need=needToWin(K),tc=treasureCount(K);
+    const offer=Math.min(tc,h.level>=8?2:1+(tc>=3?1:0));
+    for(const c of W.seats.map((s,k)=>k).filter(k=>k!==K.hero&&!seat(k).dead&&power(seat(k))>=need).sort((a,b)=>seat(a).level-seat(b).level)){
+      askHelp(c,offer);if(K.stage==="helpask"||K.helper!=null)return;
+    }
+    return;
+  }
+  if(heroWins(K))return openMeddle();
+  const sb=h.hand.find(id=>cd(id).escape);
+  if(sb!=null&&h.level>=4&&K.ms.some(m=>cd(m.id).bad.some(b=>b.k==="death"||(b.k==="level"&&b.n>=2)||b.k==="best")))return combatPlay(K.hero,sb,"hero");
+  startFlee();
+}
+function aiPickTrouble(i){
+  const p=seat(i);let best=null;
+  for(const id of p.hand.filter(x=>cd(x).type==="monster")){
+    const K={hero:i,helper:null,ms:[{id,mod:0,td:0}],heroMod:0};
+    if(heroSide(K)-monSide(K)+(paladin(K)?1:0)>=3&&(best==null||cd(id).t>cd(best).t))best=id;
+  }
+  return best;
+}
+
+/* lobby & game start */
+function startGame(custom){
+  const defs=[...(W.opts.base?DEFS:[]),...(W.opts.custom?custom:[])];
+  const nd=defs.filter(d=>d.deck==="door").reduce((a,d)=>a+(d.c||1),0),nt=defs.filter(d=>d.deck==="tre").reduce((a,d)=>a+(d.c||1),0);
+  if(nd<12||nt<12){L(`Not enough cards to start: ${nd} door and ${nt} treasure cards. Each deck needs at least 12.`);return;}
+  let id=0;W.cards={};const door=[],tre=[];
+  for(const d of defs)for(let k=0;k<(d.c||1);k++){id++;W.cards[id]={...d,id};(d.deck==="door"?door:tre).push(id);}
+  W.door=shuffle(door);W.tre=shuffle(tre);W.doorD=[];W.treD=[];
+  W.seats=W.seats.map(s=>newSeat(s.uid,s.name,s.bot));
+  W.log=[];W.status="play";W.winner=null;W.combat=null;W.reveal=null;W.dice=null;W.turnNo=0;
+  for(const s of W.seats)for(let k=0;k<4;k++){const a=drawW("door"),b=drawW("tre");a!=null&&s.hand.push(a);b!=null&&s.hand.push(b);}
+  W.seats.forEach((s,i)=>{if(s.bot)aiManage(i,true);});
+  L(`The game begins with ${nd} door cards and ${nt} treasures. Everyone starts at level 1.`);
+  W.cur=0;startTurn();
+}
+function setBots(n){
+  const humans=W.seats.filter(s=>!s.bot);n=Math.max(0,Math.min(6-humans.length,n|0));
+  const used=new Set(humans.map(s=>s.name));const names=BOTNAMES.filter(b=>!used.has(b));
+  W.seats=[...humans,...names.slice(0,n).map((nm,k)=>newSeat("bot"+k,nm,true))];
+}
+function cleanName(s){return String(s||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,18)||"Adventurer";}
+
+/* apply a player's action; invalid actions are ignored */
+function apply(uid,a){
+  if(!a||typeof a!=="object")return;
+  const me=W.seats.findIndex(s=>s.uid===uid);
+  if(a.t==="JOIN"){
+    if(me>=0){seat(me).name=cleanName(a.name);if(seat(me).bot&&W.status==="play"){seat(me).bot=false;L(`${N(me)} is back.`);}return;}
+    if(W.status!=="lobby"||W.seats.filter(s=>!s.bot).length>=6)return;
+    if(W.seats.length>=6)W.seats.pop();
+    const humans=W.seats.filter(s=>!s.bot),bots=W.seats.filter(s=>s.bot);
+    W.seats=[...humans,newSeat(uid,cleanName(a.name),false),...bots];L(`${E(cleanName(a.name))} joins the party.`);return;
+  }
+  if(W.status==="lobby"){
+    if(a.t==="LEAVE"&&me>=0&&uid!==W.owner){W.seats.splice(me,1);return;}
+    if(uid!==W.owner)return;
+    if(a.t==="BOTS")setBots(a.n);
+    if(a.t==="OPTS")W.opts={base:!!a.base,custom:!!a.custom};
+    if(a.t==="START"&&W.seats.length>=2)startGame(Array.isArray(a.custom)?a.custom.map(normDef).filter(Boolean).slice(0,300):[]);
+    return;
+  }
+  if(me<0)return;
+  const K=W.combat,p=seat(me),has=id=>p.hand.includes(id),c=a.c!=null?W.cards[a.c]:null;
+  const free=W.cur===me&&["door","post","free"].includes(W.phase)&&!K;
+  switch(a.t){
+    case "OPEN":if(W.cur===me&&W.phase==="door")doOpen();break;
+    case "LOOT":if(W.cur===me&&W.phase==="post")doLoot();break;
+    case "TROUBLE":if(W.cur===me&&W.phase==="post"&&has(a.c)&&c.type==="monster"){rm(p.hand,a.c);startCombat(me,a.c);}break;
+    case "END":if(W.cur===me&&W.phase==="free")doEnd();break;
+    case "GIVE":if(W.cur===me&&W.phase==="charity"&&Array.isArray(a.cs)){const ids=[...new Set(a.cs)].filter(has);if(ids.length===charityOver(me))give(ids);}break;
+    case "EQUIP":if(free&&has(a.c)&&!canEquip(p,c)){const out=equip(p,a.c);L(`${N(me)} equips the <b>${E(c.n)}</b>${out.length?` (${out.map(o=>E(cd(o).n)).join(", ")} back to hand)`:""}.`);}break;
+    case "UNEQUIP":if(free&&rm(p.eq,a.c))p.hand.push(a.c);break;
+    case "IDENT":if(free&&has(a.c)&&(c.type==="kin"||c.type==="calling"))setIdentity(me,a.c);break;
+    case "LEVELUP":if(has(a.c)&&c.type==="levelup"&&(free||(K&&K.stage==="hero"&&(K.hero===me||K.helper===me))))playLevelUp(me,a.c);break;
+    case "SELL":if(free&&Array.isArray(a.cs))sell(me,[...new Set(a.cs)].filter(id=>has(id)||p.eq.includes(id)));break;
+    case "CURSE":if(free&&has(a.c)&&c.type==="curse"&&a.to!==me&&W.seats[a.to]){rm(p.hand,a.c);applyCurse(a.to,a.c,me);}break;
+    case "DISCARD":if(free&&rm(p.hand,a.c)){discW(a.c);L(`${N(me)} discards <b>${E(c.n)}</b>.`);}break;
+    case "FIGHT":if(K&&K.stage==="hero"&&K.hero===me&&heroWins(K))openMeddle();break;
+    case "RUN":if(K&&K.stage==="hero"&&K.hero===me)startFlee();break;
+    case "ASK":if(K&&K.stage==="hero"&&K.hero===me&&K.helper==null&&a.to!==me&&W.seats[a.to]&&!K.asked.includes(a.to))askHelp(a.to,a.offer);break;
+    case "ANSWER":if(K&&K.stage==="helpask"&&K.ask.to===me)answerHelp(!!a.yes);break;
+    case "PLAY":if(K&&has(a.c)&&((K.stage==="hero"&&(K.hero===me||K.helper===me))||(K.stage==="meddle"&&K.waiting.includes(me))))combatPlay(me,a.c,a.side==="hero"?"hero":"monster");break;
+    case "PASS":if(K&&K.stage==="meddle"&&rm(K.waiting,me))checkMeddleDone();break;
+    case "NECRO":if(K&&K.stage==="necro"&&K.necro.seat===me)necroAnswer(!!a.yes);break;
+    case "BOTIFY":if(a.s!==me&&W.seats[a.s]&&!seat(a.s).bot){seat(a.s).bot=true;L(`A bot takes over for ${N(a.s)} until they come back.`);}break;
+    case "LOBBY":if(W.phase==="over"&&uid===W.owner){W.status="lobby";W.phase="lobby";W.seats=W.seats.filter(s=>!s.bot||s.uid.startsWith("bot")).map(s=>newSeat(s.uid,s.name,s.bot));W.log=[];W.combat=null;W.reveal=null;W.winner=null;}break;
+  }
+}
+/* one host-driven step: bots and timeouts */
+function hostStep(){
+  if(W.status!=="play"||W.phase==="over")return;
+  const K=W.combat,now=Date.now();
+  if(K){
+    if(K.stage==="flee")return fleeStep();
+    if(K.stage==="meddle"){const b=K.waiting.find(i=>seat(i).bot);if(b!=null)return botMeddle(b);if(now>=K.deadline){L("Time is up. Nobody else meddles.");K.waiting=[];checkMeddleDone();}return;}
+    if(K.stage==="helpask"){if(seat(K.ask.to).bot)return answerHelp(aiAccept(K.ask.to,K.ask.offer));if(now>=K.deadline){L(`${N(K.ask.to)} didn't answer in time.`);answerHelp(false);}return;}
+    if(K.stage==="necro"){if(seat(K.necro.seat).bot)return necroAnswer(true);if(now>=K.deadline)necroAnswer(false);return;}
+    if(K.stage==="hero"&&seat(K.hero).bot)return botHeroStep();
+    return;
+  }
+  const i=W.cur,p=seat(i);if(!p.bot)return;
+  if(W.phase==="door"){if(!W.bm){W.bm=true;aiManage(i);return;}W.bm=false;return doOpen();}
+  if(W.phase==="post"){const m=aiPickTrouble(i);if(m!=null){rm(p.hand,m);L(`${N(i)} goes looking for trouble.`);return startCombat(i,m);}return doLoot();}
+  if(W.phase==="free"){aiManage(i);return doEnd();}
+  if(W.phase==="charity")return give(p.hand.slice().sort((a,b)=>(cd(a).gold||0)-(cd(b).gold||0)).slice(0,charityOver(i)));
+}
+function stepDelay(){
+  if(!W||W.status!=="play"||W.phase==="over")return null;
+  const K=W.combat,now=Date.now();
+  if(K){
+    if(K.stage==="flee")return W.dice?2000:800;
+    if(K.stage==="meddle")return K.waiting.some(i=>seat(i).bot)?900:Math.max(250,K.deadline-now+50);
+    if(K.stage==="helpask")return seat(K.ask.to).bot?700:Math.max(250,K.deadline-now+50);
+    if(K.stage==="necro")return seat(K.necro.seat).bot?700:Math.max(250,K.deadline-now+50);
+    if(K.stage==="hero")return seat(K.hero).bot?1000:null;
+    return null;
+  }
+  return seat(W.cur).bot?(W.phase==="door"&&!W.bm?800:1100):null;
+}
+
+/* custom card definitions: validated into engine defs */
+const BADKINDS=["level","slot:head","slot:body","slot:feet","slot:hand","cards","hand","best","death"];
+function normBad(x){if(!x||typeof x!=="object")return null;const k=String(x.k);
+  if(k==="level")return {k,n:clampN(x.n,1,5)};if(k==="cards")return {k,n:clampN(x.n,1,6)};
+  if(k==="slot"&&["head","body","feet","hand"].includes(x.slot))return {k,slot:x.slot};
+  if(["hand","best","death"].includes(k))return {k};return null;}
+function clampN(v,a,b){v=Math.round(Number(v));return Number.isFinite(v)?Math.max(a,Math.min(b,v)):a;}
+function str(v,n){return String(v??"").replace(/[\u0000-\u001f]/g," ").trim().slice(0,n);}
+function normDef(r){
+  if(!r||typeof r!=="object")return null;
+  const type=String(r.type),n=str(r.n,40);if(!n)return null;
+  const base={type,n,c:clampN(r.c,1,4),custom:true};const text=str(r.text,220);if(text)base.text=text;
+  switch(type){
+    case "monster":{const bad=(Array.isArray(r.bad)?r.bad:[]).map(normBad).filter(Boolean).slice(0,3);return {...base,deck:"door",lv:clampN(r.lv,1,30),t:clampN(r.t,1,6),lvls:clampN(r.lvls,1,3),flee:clampN(r.flee,-3,3),bad:bad.length?bad:[{k:"level",n:1}]};}
+    case "curse":{const k=String(r.eff?.k);let eff;if(k==="slot")eff={k,slot:["head","body","feet","hand"].includes(r.eff.slot)?r.eff.slot:"head"};else if(["level","cards"].includes(k))eff={k,n:clampN(r.eff.n,1,4)};else if(k==="weak")eff={k,n:clampN(r.eff.n,1,6)};else if(["kin","calling"].includes(k))eff={k};else eff={k:"level",n:1};return {...base,deck:"door",eff};}
+    case "modifier":{const mod=clampN(r.mod,-10,15);return {...base,deck:"door",mod:mod||1,td:clampN(r.td,-2,3),text:base.text||`Play on a monster: ${mod>0?"+":""}${mod} to its level.`};}
+    case "kin":case "calling":return {...base,deck:"door",text:base.text||"No automatic effect. Apply its rules by agreement."};
+    case "gear":{const slot=["head","body","feet","hand","misc"].includes(r.slot)?r.slot:"misc";const g={...base,deck:"tre",slot,b:clampN(r.b,0,8),gold:clampN(r.gold,0,2000),hands:slot==="hand"?clampN(r.hands,1,2):0,big:!!r.big,flee:clampN(r.flee,0,3)};const rc=str(r.req,24);if(rc)g.req={calling:rc};return g;}
+    case "oneshot":{const mode=r.mode==="escape"||r.mode==="banish"?r.mode:"bonus";const o={...base,deck:"tre",b:mode==="bonus"?clampN(r.b,1,10):0,gold:clampN(r.gold,0,2000)};if(mode==="escape")o.escape=true;if(mode==="banish")o.banish=true;return o;}
+    case "levelup":return {...base,deck:"tre",gold:0};
+  }
+  return null;
+}
+
+/* ================= SYNC =================
+   local: everything runs in this tab.
+   net:   the game lives in games/<CODE>. One open tab holds a lease and is the host:
+          it applies everyone's actions (written to games/<CODE>/intents/<uid>) and runs bots.
+          If the host leaves, the lease lapses and another player's tab takes over. */
+let MODE=null, MYUID="local", VIEW="home", NET=null, ONLINE=null;
+let DB=null, USER=null, ROOM=null, CANWRITE=null, READY=false;
+let NAME=lsGet("cc-name")||"", JOINCODE="", SOLO_N=3;
+let CUSTOM=[], customUnsub=null, customLoaded=false;
+function lsGet(k){try{return localStorage.getItem(k);}catch{return null;}}
+function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch{}}
+const sid=u=>String(u).replace(/[^A-Za-z0-9_.~:@+-]/g,"_").slice(0,150);
+let P2P=false;
+const onlineOK=()=>P2P||!!(DB&&MYUID&&MYUID!=="local"&&CANWRITE!==false);
+const PEERPFX="cryptcrashers-v1-";
+
+async function boot(){
+  VIEW="home";renderAll();
+  const cl=window.claude;
+  if(cl&&typeof cl.use==="function"){
+    try{[DB,USER,ROOM]=await Promise.all([cl.use("db"),cl.use("user"),cl.use("room")]);}catch{}
+    if(USER){try{const id=await USER.id();if(id)MYUID=sid(id);}catch{}try{CANWRITE=await USER.can("data.write");}catch{}}
+  }
+  if(!window.claude&&typeof Peer!=="undefined"){
+    P2P=true;CANWRITE=true;
+    MYUID=lsGet("cc-uid")||("u"+Math.random().toString(36).slice(2,12));lsSet("cc-uid",MYUID);
+  }
+  READY=true;loadCustom();
+  const h=(location.hash||"").replace("#","").toUpperCase();
+  if(/^[A-Z]{4}$/.test(h)&&onlineOK())return connect(h);
+  renderAll();
+}
+
+/* ---- state commit ---- */
+let STEP=null;
+function commit(fn){
+  if(!S)return;
+  W=structuredClone(S);W.acks=W.acks||{};
+  const before=JSON.stringify(W);
+  try{fn();}catch(e){console.error(e);W=null;return;}
+  const changed=JSON.stringify(W)!==before;
+  if(changed){W.v=(S.v||0)+1;S=W;}
+  W=null;
+  if(changed){persist();renderAll();}
+  schedule();
+}
+function schedule(){
+  clearTimeout(STEP);
+  if(!S||(MODE==="net"&&!NET?.isHost))return;
+  W=S;const d=stepDelay();W=null;
+  if(d==null)return;
+  STEP=setTimeout(()=>commit(hostStep),FAST?0:d);
+}
+let inflight=false,dirty=false;
+async function persist(){
+  if(MODE==="local"){lsSet("cc-solo",JSON.stringify(S));return;}
+  if(MODE!=="net")return;
+  if(NET&&NET.p2p){lsSet("cc-game-"+NET.code,JSON.stringify(S));if(NET.isHost)p2pBroadcast();return;}
+  dirty=true;if(inflight)return;inflight=true;
+  while(dirty&&MODE==="net"&&NET){dirty=false;const snap=S;
+    try{await NET.ref.set({state:snap,v:snap.v});}
+    catch(e){NET.writeErr=e?.code||"error";renderAll();break;}}
+  inflight=false;
+}
+function dispatch(a){
+  if(MODE==="local"||(MODE==="net"&&NET.isHost))return commit(()=>apply(MYUID,a));
+  if(MODE==="net")sendIntent(a);
+}
+async function sendIntent(a){
+  const seq=Math.max(Date.now(),(NET.seq||0)+1);
+  if(NET.p2p){const c=NET.hostConn;if(!c||!c.open)return toast("Not connected to the host yet. Try again in a moment.");NET.seq=seq;NET.pending=seq;renderAll();try{c.send({type:"intent",seq,a});}catch{NET.pending=0;renderAll();}return;}
+  NET.seq=seq;NET.pending=seq;renderAll();
+  try{await NET.me.set({seq,a});}catch(e){NET.pending=0;renderAll();toast(e?.code==="invalid_argument"?"You can't make moves here. Ask the page owner for edit access.":"That move didn't send. Try again.");}
+}
+function isPending(){return MODE==="net"&&NET&&!NET.isHost&&NET.pending&&((S?.acks||{})[MYUID]||0)<NET.pending;}
+
+/* ---- online games ---- */
+async function connect(code){
+  if(P2P)return p2pConnect(code,null);
+  disconnect();
+  MODE="net";VIEW="game";S=null;location.hash=code;
+  NET={code,ref:DB.doc("games/"+code),lease:DB.doc("games/"+code+"/lease/host"),intents:DB.collection("games/"+code+"/intents"),
+    holder:MYUID+"~"+Math.random().toString(36).slice(2,8),isHost:false,unsub:[],loaded:false,joined:false,seq:0,pending:0};
+  NET.me=NET.intents.doc(MYUID);
+  renderAll();
+  const n=NET,slow=setTimeout(()=>{if(NET===n&&!n.loaded){n.slow=true;renderAll();}},10000);
+  n.unsub.push(n.ref.onSnapshot(snap=>{
+    if(NET!==n)return;
+    if(!snap.exists){if(!snap.metadata.fromCache&&!n.loaded){clearTimeout(slow);n.missing=true;renderAll();}return;}
+    clearTimeout(slow);n.missing=false;
+    const st=snap.data().state;if(!st||(S&&st.v<=S.v))return;
+    S=st;n.loaded=true;onState();
+  },e=>{if(NET===n){n.err=e.code;renderAll();}}));
+  tryHost();n.timer=setInterval(tryHost,8000);
+  joinRoom(n);
+  const rec=(lsGet("cc-recent")||"").split(",").filter(c=>c&&c!==code);lsSet("cc-recent",[code,...rec].slice(0,6).join(","));
+}
+function onState(){
+  renderAll();
+  if(!NET.joined&&S){
+    const mine=S.seats.find(s=>s.uid===MYUID);
+    if((!mine&&S.status==="lobby")||(mine&&mine.bot)){NET.joined=true;dispatch({t:"JOIN",name:NAME||"Adventurer"});}
+    else if(mine)NET.joined=true;
+  }
+  if(NET.isHost)schedule();
+}
+async function tryHost(){
+  const n=NET;if(!n||n.missing)return;
+  try{
+    const r=await n.lease.acquire({holder:n.holder,ttlMs:22000});
+    if(NET!==n)return;
+    if(r.acquired&&!n.isHost){
+      const snap=await n.ref.get();if(NET!==n)return;
+      if(!snap.exists)return;
+      const st=snap.data().state;if(st&&(!S||st.v>S.v))S=st;
+      n.isHost=true;n.loaded=true;
+      n.unsubI=n.intents.onSnapshot(qs=>{if(NET!==n||!n.isHost||!S)return;
+        for(const d of qs.docs){const b=d.data();if(!b||!b.a)continue;const seq=+b.seq||0;
+          if(seq>((S.acks||{})[d.id]||0))commit(()=>{W.acks[d.id]=seq;apply(d.id,b.a);});}
+      },()=>{});
+      onState();schedule();
+    }else if(!r.acquired&&n.isHost){n.isHost=false;n.unsubI&&n.unsubI();clearTimeout(STEP);renderAll();}
+  }catch{}
+}
+async function joinRoom(n){
+  if(!ROOM)return;
+  try{const r=await ROOM.join("cc-"+n.code.toLowerCase());if(NET!==n){r.leave();return;}n.room=r;r.presence({u:MYUID}).catch(()=>{});
+    n.unsub.push(r.onPeers(ch=>{if(NET!==n)return;ONLINE=new Set(ch.peers.map(p=>p.presence&&p.presence.u).filter(x=>typeof x==="string"));renderAll();},()=>{}));}catch{}
+}
+function disconnect(){
+  if(NET&&NET.p2p){try{NET.peer&&NET.peer.destroy();}catch{}clearTimeout(NET.retryT);}
+  if(NET&&!NET.p2p){NET.unsub.forEach(u=>{try{u();}catch{}});NET.unsubI&&NET.unsubI();clearInterval(NET.timer);NET.room&&NET.room.leave().catch(()=>{});}
+  clearTimeout(STEP);NET=null;ONLINE=null;MODE=null;S=null;
+  if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+}
+async function createOnline(){
+  if(!onlineOK())return;
+  if(P2P){const AL="ABCDEFGHJKLMNPQRSTUVWXYZ";const code=Array.from({length:4},()=>AL[rnd(AL.length)]).join("");
+    const st=initLobby(code,MYUID,NAME||"Adventurer");W=st;setBots(0);W=null;return p2pConnect(code,st);}
+  const AL="ABCDEFGHJKLMNPQRSTUVWXYZ";let code="";
+  for(let t=0;t<6;t++){code=Array.from({length:4},()=>AL[rnd(AL.length)]).join("");const s=await DB.doc("games/"+code).get();if(!s.exists)break;}
+  const st=initLobby(code,MYUID,NAME||"Adventurer");W=st;setBots(0);W=null;
+  try{await DB.doc("games/"+code).set({state:st,v:st.v});}catch(e){toast(e?.code==="invalid_argument"?"You can't create games on this page. Ask its owner for edit access.":"Couldn't create the game. Try again.");return;}
+  connect(code);
+}
+function startSolo(n,allBots){
+  disconnect();MODE="local";MYUID="local";VIEW="game";
+  W=initLobby("SOLO","local",NAME||"You");setBots(n);if(allBots)W.seats[0].bot=true;
+  startGame(customDefs());S=W;W=null;persist();renderAll();schedule();
+}
+function resumeSolo(){try{const st=JSON.parse(lsGet("cc-solo"));if(!st)return;disconnect();MODE="local";MYUID="local";VIEW="game";S=st;renderAll();schedule();}catch{lsSet("cc-solo",null);}}
+function goHome(){disconnect();VIEW="home";renderAll();}
+
+/* ---- peer-to-peer online play (used outside claude.ai, e.g. on GitHub Pages) ----
+   The host's browser registers the peer id for the game code and runs the game.
+   Everyone else connects to it. Every player keeps a copy of the state, so if the host
+   disappears, the first player to claim the code's peer id becomes the new host. */
+function p2pConnect(code,created){
+  disconnect();
+  MODE="net";VIEW="game";S=created||null;location.hash=code;
+  NET={code,p2p:true,isHost:false,conns:new Map(),loaded:!!created,joined:false,seq:0,pending:0,unsub:[],creating:!!created};
+  if(!S){try{const c=JSON.parse(lsGet("cc-game-"+code));if(c&&c.code===code)S=c;}catch{}}
+  const rec=(lsGet("cc-recent")||"").split(",").filter(c=>c&&c!==code);lsSet("cc-recent",[code,...rec].slice(0,6).join(","));
+  renderAll();
+  if(created)p2pClaim();else p2pDial();
+}
+/* heartbeat: the host pings every 4 s; a player who hears nothing for 10 s reconnects (or takes over) */
+setInterval(()=>{
+  const n=NET;if(!n||!n.p2p)return;
+  if(n.isHost){for(const c of n.conns.values())if(c.open)try{c.send({type:"ping"});}catch{}return;}
+  if(n.hostConn&&n.hostConn.open&&n.last&&Date.now()-n.last>10000){n.last=0;n.lost=true;try{n.hostConn.close();}catch{}renderAll();p2pDial();}
+},4000);
+function p2pDial(){
+  const n=NET;if(!n)return;try{n.peer&&n.peer.destroy();}catch{}
+  const peer=new Peer({debug:0});n.peer=peer;n.isHost=false;
+  peer.on("open",()=>{
+    if(NET!==n)return;
+    const c=peer.connect(PEERPFX+n.code.toLowerCase(),{reliable:true});n.hostConn=c;
+    c.on("open",()=>{if(NET!==n)return;n.lost=false;n.err=null;n.last=Date.now();c.send({type:"hello",uid:MYUID});renderAll();});
+    c.on("data",m=>{
+      if(NET!==n||!m)return;n.last=Date.now();
+      if(m.type!=="state"||!m.state)return;
+      if(Array.isArray(m.online))ONLINE=new Set(m.online);
+      if(!S||m.state.v>S.v||m.state.code!==S.code){S=m.state;n.loaded=true;n.missing=false;lsSet("cc-game-"+n.code,JSON.stringify(S));onState();}else renderAll();
+    });
+    c.on("close",()=>{if(NET!==n||n.isHost)return;n.lost=true;renderAll();n.retryT=setTimeout(()=>{if(NET===n&&!n.isHost)p2pDial();},1500+rnd(1500));});
+  });
+  peer.on("error",e=>{
+    if(NET!==n||n.isHost)return;
+    if(e.type==="peer-unavailable"){if(S)p2pClaim();else{n.missing=true;renderAll();}return;}
+    n.err=e.type;n.lost=true;renderAll();
+    n.retryT=setTimeout(()=>{if(NET===n&&!n.isHost)p2pDial();},3000);
+  });
+}
+function p2pClaim(){
+  const n=NET;if(!n||!S)return;try{n.peer&&n.peer.destroy();}catch{}
+  const peer=new Peer(PEERPFX+n.code.toLowerCase(),{debug:0});n.peer=peer;
+  peer.on("open",()=>{if(NET!==n)return;n.isHost=true;n.lost=false;n.err=null;n.loaded=true;n.missing=false;n.creating=false;p2pOnline();onState();schedule();});
+  peer.on("connection",c=>{
+    c.on("data",m=>p2pRecv(c,m));
+    c.on("close",()=>{for(const [u,cc] of n.conns)if(cc===c)n.conns.delete(u);if(NET===n)p2pOnline();});
+  });
+  peer.on("disconnected",()=>{if(NET===n&&!peer.destroyed)try{peer.reconnect();}catch{}});
+  peer.on("error",e=>{
+    if(NET!==n)return;
+    if(e.type==="unavailable-id"){
+      if(n.creating){const AL="ABCDEFGHJKLMNPQRSTUVWXYZ";const code=Array.from({length:4},()=>AL[rnd(AL.length)]).join("");const st={...S,code};return p2pConnect(code,st);}
+      n.isHost=false;n.retryT=setTimeout(()=>{if(NET===n)p2pDial();},800+rnd(800));return;
+    }
+    if(e.type==="peer-unavailable")return;
+    n.err=e.type;renderAll();
+  });
+}
+function p2pRecv(c,m){
+  const n=NET;if(!n||!n.isHost||!m||typeof m!=="object")return;
+  if(m.type==="hello"&&typeof m.uid==="string"){n.conns.set(sid(m.uid),c);p2pOnline();return;}
+  if(m.type==="intent"){
+    let uid=null;for(const [u,cc] of n.conns)if(cc===c)uid=u;if(!uid)return;
+    const seq=+m.seq||0;
+    if(seq>((S.acks||{})[uid]||0))commit(()=>{W.acks[uid]=seq;apply(uid,m.a);});
+    else c.send({type:"state",state:S,online:[...(ONLINE||[])]});
+  }
+}
+function p2pOnline(){ONLINE=new Set([MYUID,...NET.conns.keys()]);p2pBroadcast();renderAll();}
+function p2pBroadcast(){
+  const n=NET;if(!n||!n.isHost)return;
+  const msg={type:"state",state:S,online:[...(ONLINE||[])]};
+  for(const c of n.conns.values())if(c.open)try{c.send(msg);}catch{}
+}
+
+/* ---- custom cards: shared in the page's store when available, otherwise kept on this device ---- */
+function loadCustom(){
+  if(customUnsub||customLoaded&&!DB)return;
+  if(DB){customUnsub=DB.collection("cards").onSnapshot(qs=>{CUSTOM=qs.docs.map(d=>({id:d.id,def:d.data().def})).filter(x=>x.def);customLoaded=true;if(VIEW!=="game"||S?.status==="lobby")renderAll();},()=>{customLoaded=true;});}
+  else{try{CUSTOM=JSON.parse(lsGet("cc-custom")||"[]");}catch{CUSTOM=[];}customLoaded=true;}
+}
+function customDefs(){return CUSTOM.map(x=>normDef(x.def)).filter(Boolean);}
+async function saveCustom(id,def){
+  if(DB){const body={def,by:MYUID};try{id?await DB.doc("cards/"+id).set(body):await DB.collection("cards").add(body);}catch(e){toast(e?.code==="quota_exceeded"?"The card store is full. Delete some cards first.":"Couldn't save the card. You may need edit access to this page.");return false;}}
+  else{if(id){const x=CUSTOM.find(c=>c.id===id);if(x)x.def=def;}else CUSTOM.push({id:"c"+Date.now(),def});lsSet("cc-custom",JSON.stringify(CUSTOM));renderAll();}
+  return true;
+}
+async function deleteCustom(id){
+  if(DB){try{await DB.doc("cards/"+id).delete();}catch{toast("Couldn't delete the card.");}}
+  else{CUSTOM=CUSTOM.filter(c=>c.id!==id);lsSet("cc-custom",JSON.stringify(CUSTOM));renderAll();}
+}
+
+/* ================= RENDER ================= */
+const myIdx=()=>S?S.seats.findIndex(s=>s.uid===MYUID):-1;
+function nm(i){const s=S.seats[i];if(!s)return "";return `<b style="color:${COLORS[i%6]}">${E(s.name)}${i===myIdx()?" (you)":""}</b>`;}
+const fmt=h=>String(h).replace(/@(\d)/g,(m,i)=>nm(+i));
+function cardHTML(c,{loc="",cls="",big=false,p=null}={}){
+  const off=p&&c.type==="gear"&&!active(p,c);
+  return `<button class="card t-${c.type} ${big?"big":""} ${off?"off":""} ${cls}" data-id="${c.id}" data-loc="${loc}" aria-label="${E(c.n)}">
+  <span class="ct"><span>${typeLabel(c)}</span>${valLabel(c)?`<b>${valLabel(c)}</b>`:""}</span><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[iconKey(c)]}</svg></span>
+  <span class="cn">${E(c.n)}</span>${c.custom?`<span class="cust">custom</span>`:""}</button>`;
+}
+function renderAll(){
+  const inGame=VIEW==="game"&&S&&S.status==="play";
+  $("#game").hidden=!inGame;$("#screen").hidden=inGame;
+  W=S;
+  try{
+    if(inGame)renderGame();
+    else if(VIEW==="home")renderHome();
+    else if(VIEW==="editor")renderEditor();
+    else renderLobby();
+    renderHeader();
+  }finally{W=null;}
+}
+function renderHeader(){
+  let t="";
+  if(VIEW==="game"&&S&&S.status==="play"){const p=S.seats[S.cur];t=S.phase==="over"?"Game over":`Turn ${S.turnNo} · ${S.cur===myIdx()?"Your turn":E(p.name)+"'s turn"}`;}
+  if(MODE==="net"&&NET)t+=`${t?" · ":""}Game <b style="color:var(--brass);letter-spacing:.1em">${NET.code}</b>${NET.p2p&&NET.isHost?" · hosting":""}`;
+  $("#turninfo").innerHTML=t;
+  $("#homebtn").hidden=VIEW==="home";
+}
+
+/* ---- home ---- */
+function renderHome(){
+  const sc=$("#screen");sc.className="intro";
+  const solo=(()=>{try{const s=JSON.parse(lsGet("cc-solo"));return s&&s.status==="play"&&s.phase!=="over"?s:null;}catch{return null;}})();
+  const recent=(lsGet("cc-recent")||"").split(",").filter(Boolean);
+  const sample=["Lich Intern","Holy Spatula","Bottled Thunder","Furious","Ghost"].map(n=>DEFS.find(d=>d.n===n));
+  let online;
+  if(!READY)online=`<p class="note">Checking for online play…</p>`;
+  else if(!onlineOK())online=`<p class="note">Online play needs you signed in to claude.ai, with this page shared to you. You can still play solo against bots.</p>`;
+  else if(CANWRITE===false)online=`<p class="note warn">You can watch games here but can't make moves. Ask the page's owner to share it with you with edit access.</p>`;
+  else online=`<button class="btn primary" data-act="create">Create an online game</button>
+    <div class="row"><input type="text" id="joincode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" value="${E(JOINCODE)}" aria-label="Game code" style="text-transform:uppercase;letter-spacing:.2em;font-weight:800;text-align:center"><button class="btn" data-act="join">Join</button></div>
+    ${recent.length?`<div class="recent">${recent.map(c=>`<button data-act="rejoin" data-code="${E(c)}">${E(c)}</button>`).join("")}</div>`:""}`;
+  sc.innerHTML=`<h1>Crypt<br>Crashers</h1>
+  <p class="tag">Kick through doors, smack monsters, grab their stuff, and sabotage your friends on the way to level 10.</p>
+  <div class="fan">${sample.map((d,i)=>cardHTML({...d,id:0}).replace('class="card','style="--r:'+((i-2)*7)+'deg" class="card')).join("")}</div>
+  <div class="field"><label for="nick">Your name at the table</label><input type="text" id="nick" maxlength="18" placeholder="e.g. Sam the Brave" value="${E(NAME)}" autocomplete="nickname"></div>
+  ${online}
+  <div class="or">or play solo</div>
+  <div class="opts" role="group" aria-label="Number of bot rivals">${[1,2,3,4,5].map(n=>`<button class="btn ${SOLO_N===n?"on":""}" data-act="solon" data-n="${n}" aria-pressed="${SOLO_N===n}">${n}</button>`).join("")}</div>
+  <div class="row"><button class="btn" data-act="solo">Play vs ${pl(SOLO_N,"bot")}</button>${solo?`<button class="btn" data-act="resume">Continue solo</button>`:""}</div>
+  <div class="row"><button class="btn" data-act="editor">Custom cards (${CUSTOM.length})</button><button class="btn" data-act="rules">How to play</button></div>`;
+}
+
+/* ---- lobby ---- */
+function renderLobby(){
+  const sc=$("#screen");sc.className="lobby";
+  if(!NET){sc.innerHTML="";return;}
+  if(NET.missing){sc.innerHTML=`<h2 class="prompt">No game with code ${E(NET.code)}</h2><p class="note">Check the code with whoever created the game.</p><button class="btn" data-act="home" style="flex:none;padding-inline:24px">Back</button>`;return;}
+  if(!S){sc.innerHTML=`<p class="prompt">Opening game ${E(NET.code)}…</p>${NET.slow?`<p class="note">The game store isn't answering yet. Check your connection.</p>`:""}${NET.err?`<p class="note warn">Couldn't reach the game (${E(NET.err)}). Retrying…</p>`:""}<button class="btn" data-act="home" style="flex:none;padding-inline:24px">Back</button>`;return;}
+  const me=myIdx(),owner=S.owner===MYUID,bots=S.seats.filter(s=>s.bot).length,humans=S.seats.length-bots;
+  const ownerName=(S.seats.find(s=>s.uid===S.owner)||{}).name||"the host";
+  sc.innerHTML=`<p class="hint">Share this code with your friends</p><div class="code">${E(S.code)}</div>
+  <p class="note">${P2P?"They open this same page and enter the code. Keep this page open while you play: your device runs the game.":"They open this same page, sign in and enter the code. They need edit access to the page, which you give from the page's Share menu."}</p>
+  <div class="seats">${S.seats.map((s,i)=>`<div class="seat" style="--c:${COLORS[i%6]}"><span class="sw"></span><span class="nm">${E(s.name)}${i===me?" (you)":""}${!s.bot&&ONLINE?`<span class="dot ${ONLINE.has(s.uid)?"":"off"}" title="${ONLINE.has(s.uid)?"Online":"Away"}"></span>`:""}</span><span class="tag">${s.bot?"Bot":s.uid===S.owner?"Host":"Player"}</span></div>`).join("")}</div>
+  ${owner?`<p class="flabel">Bots</p><div class="stepper"><button data-act="bots" data-d="-1" aria-label="Fewer bots" ${bots?"":"disabled"}>−</button><span>${bots}</span><button data-act="bots" data-d="1" aria-label="More bots" ${S.seats.length>=6?"disabled":""}>+</button></div>
+  <div class="toggles"><label><input type="checkbox" id="opt-base" ${S.opts.base?"checked":""}><span>Base set<br><span class="sub">${DEFS.reduce((a,d)=>a+(d.c||1),0)} built-in cards</span></span></label>
+  <label><input type="checkbox" id="opt-custom" ${S.opts.custom?"checked":""}><span>Custom cards<br><span class="sub">${customDefs().reduce((a,d)=>a+(d.c||1),0)} cards from the card editor</span></span></label></div>
+  <button class="btn primary" data-act="start" style="flex:none;width:100%;max-width:380px" ${S.seats.length<2||isPending()?"disabled":""}>${S.seats.length<2?"Need at least 2 players":`Start with ${pl(S.seats.length,"player")}`}</button>`
+  :me<0?`<p class="note">Joining…</p>`:`<p class="note">Waiting for ${E(ownerName)} to start the game.</p>`}
+  ${S.log.length?`<div class="log" style="max-width:380px;width:100%">${S.log.slice(-3).map(fmt).map(h=>`<div>${h}</div>`).join("")}</div>`:""}
+  <div class="row" style="max-width:380px"><button class="btn" data-act="leave">${owner?"Back to menu":"Leave"}</button></div>`;
+}
+
+/* ---- game ---- */
+function renderGame(){renderRivals();renderTable();renderActions();renderMe();renderCards();}
+function renderRivals(){
+  const me=myIdx(),r=S.seats.map((s,i)=>i).filter(i=>i!==me);
+  $("#rivals").style.setProperty("--n",Math.min(3,r.length));
+  $("#rivals").innerHTML=r.map(i=>{const p=S.seats[i];const id=[kinN(p),calN(p)].filter(Boolean).join(" ");
+    return `<button class="rival ${S.cur===i&&S.phase!=="over"?"now":""}" data-rival="${i}" style="--c:${COLORS[i%6]}"><span class="lv">${p.level}</span><span class="nm">${E(p.name)}${!p.bot&&ONLINE?`<span class="dot ${ONLINE.has(p.uid)?"":"off"}"></span>`:""}${p.bot&&!p.uid.startsWith("bot")?" (bot)":""}</span><span class="sub">Power ${power(p)} · ${p.hand.length} cards${id?" · "+E(id):""}</span></button>`;}).join("");
+}
+function secsLeft(){const d=S.combat?.deadline;return d?Math.max(0,Math.ceil((d-Date.now())/1000)):0;}
+function renderTable(){
+  const t=$("#table"),me=myIdx();let h="";
+  if(S.phase==="over"){
+    const w=S.winner;
+    h=`<div class="winner"><div class="crown">${w===me?"You win!":E(S.seats[w].name)+" wins"}</div><p class="hint">${w===me?"Level 10. The crypt is yours, and so is the loot.":`${E(S.seats[w].name)} reached level 10.${me>=0?` You finished at level ${S.seats[me].level}.`:""}`}</p>
+    ${MODE==="local"?`<button class="btn primary" data-act="again" style="flex:none;padding-inline:28px">Play again</button>`:S.owner===MYUID?`<button class="btn primary" data-act="tolobby" style="flex:none;padding-inline:28px">Back to the lobby</button>`:`<p class="note">Waiting for the host to set up the next game.</p>`}</div>`;
+  }else if(S.combat){
+    const K=S.combat,hs=heroSide(K),ms=monSide(K),win=heroWins(K),hp=S.seats[K.hero];
+    const brk=`Level ${hp.level} · gear +${gearTotal(hp)}${kinBonus(hp)?` · kin +${kinBonus(hp)}`:""}${hp.weak?` · hex -${hp.weak}`:""}${K.heroMod?` · one-shots +${K.heroMod}`:""}`;
+    h=`<div class="combat"><div class="side hero"><span class="lbl">${nm(K.hero)}</span><span class="pw">${hs}</span><span class="brk">${brk}</span>${K.helper!=null?`<span class="helper">+ ${E(S.seats[K.helper].name)} (${power(S.seats[K.helper])})</span>`:""}</div>
+    <div class="vs">vs</div>
+    <div class="side mon"><span class="lbl">Monster</span>${K.ms.map(m=>{const c=cd(m.id),vb=vsBonus(c,K);return `${cardHTML(c,{loc:"view"})}${m.mod?`<span class="modchip">${m.mod>0?"+":""}${m.mod}</span>`:""}${vb?`<span class="modchip">${vb>0?"+":""}${vb} vs ${E(hp.name)}</span>`:""}`;}).join("")}<span class="pw">${ms}</span></div></div>
+    <div class="verdict ${win?"good":"bad"}">${win?`${K.hero===me?"You're":E(hp.name)+" is"} winning${paladin(K)&&hs===ms?" (Paladins win ties)":` by ${hs-ms}`}`:`${K.hero===me?"You need":E(hp.name)+" needs"} +${needToWin(K)} to win`}</div>`;
+    const cdn=`<span class="countdown" data-dl="${K.deadline}">${secsLeft()}s</span>`;
+    if(K.stage==="meddle")h+=K.waiting.includes(me)?`<p class="hint">Your chance to meddle (${cdn}). Tap a glowing card to make the monster tougher, or let it play out.</p>`:`<p class="hint">Waiting for ${K.waiting.map(i=>E(S.seats[i].name)).join(", ")} to meddle… ${cdn}</p>`;
+    else if(K.stage==="helpask")h+=K.ask.to===me?`<p class="hint">${E(hp.name)} asks you for help and offers ${pl(K.ask.offer,"treasure")}. With you they'd have ${hs+power(S.seats[me])} vs ${ms}. ${cdn}</p>`:`<p class="hint">${E(hp.name)} asked ${E(S.seats[K.ask.to].name)} for help… ${cdn}</p>`;
+    else if(K.stage==="necro")h+=K.necro.seat===me?`<p class="hint">You were caught. Discard 2 cards to ignore the Bad Stuff? ${cdn}</p>`:`<p class="hint">${E(S.seats[K.necro.seat].name)} is deciding whether to bargain with the dead…</p>`;
+    else if(K.stage==="flee")h+=`<p class="hint">Running away…</p>`;
+    else if(K.hero===me)h+=`<p class="hint">Boost yourself with glowing one-shots, ask for help, then fight or run. Rivals get a chance to meddle when you fight.</p>`;
+  }else if(S.reveal){
+    const R=S.reveal;let cards="",cap="";
+    if(R.kind==="door"){cap=`${nm(R.owner)} opened a door`;cards=R.ids.map(id=>cardHTML(cd(id),{cls:"mid",loc:"view"})).join("");}
+    else if(R.kind==="loot1"){cap=`${nm(R.owner)} looted the room`;cards=R.owner===me?R.ids.map(id=>cardHTML(cd(id),{cls:"mid",loc:"view"})).join(""):`<div class="cback">Door</div>`;}
+    else{const mine=R.owner===me?R.ids:R.helper===me?R.hids:null;cap=`${nm(R.owner)} won ${pl(R.ids.length+R.hids.length,"treasure")}`;cards=mine?mine.map(id=>cardHTML(cd(id),{cls:mine.length<3?"mid":"",loc:"view"})).join("")||`<p class="hint">No treasure left in the deck.</p>`:R.ids.map(()=>`<div class="cback">Treasure</div>`).join("");}
+    h=`<p class="prompt" style="font-size:20px">${cap}</p><div class="focus">${cards}</div>`;
+    if(S.cur===me&&S.phase==="post")h+=`<p class="hint">No monster here. Loot the room, or tap a monster in your hand to fight it.</p>`;
+    if(S.cur===me&&S.phase==="free")h+=`<p class="hint">${overLimitHint()}</p>`;
+  }else{
+    const p=S.seats[S.cur];
+    h=S.cur===me?(S.phase==="door"?`<p class="prompt">A door waits.</p><p class="hint">Equip gear and play your kin or calling now if you like. Then open the door.</p>`:`<p class="prompt">The dust settles.</p><p class="hint">${overLimitHint()}</p>`):`<p class="prompt">${E(p.name)} creeps down the corridor…</p>`;
+  }
+  const recent=S.log.slice(-4);
+  h+=`<div class="log">${recent.map((l,i)=>`<div class="${i===recent.length-1?"new":""}">${fmt(l)}</div>`).join("")}<button data-act="log">Full log</button></div><div id="dicehost"></div><div id="toasthost"></div>`;
+  t.innerHTML=h;renderDice();
+}
+function overLimitHint(){const me=myIdx(),p=S.seats[me];return p.hand.length>handLimit(p)?"You're over your hand limit. Equip, play or sell cards before you end your turn, or the extras go to the lowest-level player.":"Equip new gear or sell items, then end your turn.";}
+let LASTDICE=null,ROLLING=0;
+function renderDice(){
+  const host=$("#dicehost");if(!host)return;const d=S&&S.dice;
+  if(!d||!S.combat){host.innerHTML="";return;}
+  if(d.id!==LASTDICE){LASTDICE=d.id;ROLLING=Date.now();setTimeout(()=>{ROLLING=0;renderDice();},FAST?0:700);}
+  const rolling=!!ROLLING,v=rolling?1+rnd(6):d.val;
+  host.innerHTML=`<div class="die-wrap"><div class="die ${rolling?"roll":""}">${v}</div><div class="die-cap">${E(S.seats[d.seat].name)} runs from the ${E(d.mon)}. Needs ${d.need}+${d.mod?` (roll ${d.mod>0?"+":""}${d.mod})`:""}</div>${rolling?"":`<div class="die-cap" style="color:var(${d.ok?"--good":"--bad"})">${d.ok?"Escaped!":"Caught!"}</div>`}</div>`;
+  if(rolling)setTimeout(renderDice,90);
+}
+function renderActions(){
+  const a=$("#actions"),me=myIdx(),K=S.combat;let h="";
+  const wait=t=>`<div class="waiting">${t}</div>`;
+  if(S.phase==="over")h=MODE==="local"?`<button class="btn" data-act="home">Menu</button><button class="btn primary" data-act="again">Play again</button>`:`<button class="btn" data-act="home">Menu</button>${S.owner===MYUID?`<button class="btn primary" data-act="tolobby">Back to lobby</button>`:""}`;
+  else if(MODE==="net"&&NET&&NET.p2p&&NET.lost&&!NET.isHost)h=wait("Reconnecting to the host…");
+  else if(me<0)h=wait("You're watching this game.");
+  else if(isPending())h=wait("Sending your move…");
+  else if(K){
+    if(K.stage==="hero"&&K.hero===me)h=`<button class="btn" data-act="help" ${K.helper!=null?"disabled":""}>${K.helper!=null?"Helped":"Ask help"}</button><button class="btn danger" data-act="run">Run</button><button class="btn primary" data-act="fight" ${heroWins(K)?"":"disabled"}>Fight!</button>`;
+    else if(K.stage==="meddle"&&K.waiting.includes(me))h=`<button class="btn primary" data-act="pass">Let it play out</button>`;
+    else if(K.stage==="helpask"&&K.ask.to===me)h=`<button class="btn" data-act="answer" data-yes="0">Refuse</button><button class="btn primary" data-act="answer" data-yes="1">Help for ${pl(K.ask.offer,"treasure")}</button>`;
+    else if(K.stage==="necro"&&K.necro.seat===me)h=`<button class="btn" data-act="necro" data-yes="0">Take the Bad Stuff</button><button class="btn primary" data-act="necro" data-yes="1">Discard 2 cards</button>`;
+    else h=wait(K.stage==="flee"?"Running away…":K.stage==="meddle"?"Rivals are deciding…":`${E(S.seats[K.hero].name)} is fighting…`);
+  }
+  else if(S.cur===me&&S.phase==="door")h=`<button class="btn primary" data-act="open">Open a door</button>`;
+  else if(S.cur===me&&S.phase==="post")h=`<button class="btn primary" data-act="loot">Loot the room</button>`;
+  else if(S.cur===me&&S.phase==="free")h=`<button class="btn" data-act="sell">Sell items</button><button class="btn primary" data-act="end">End turn</button>`;
+  else if(S.cur===me&&S.phase==="charity")h=`<button class="btn primary" data-act="charity">Give away ${pl(charityOver(me),"card")}</button>`;
+  else{const p=S.seats[S.cur];h=wait(`${E(p.name)} is playing…${MODE==="net"&&!p.bot&&ONLINE&&!ONLINE.has(p.uid)?" (away)":""}`);}
+  a.innerHTML=h;
+}
+function renderMe(){
+  const me=myIdx();if(me<0){$("#me").innerHTML="";return;}
+  const p=S.seats[me];
+  $("#me").innerHTML=`<span class="me-lv">${p.level}</span><span class="me-stats">Level<br><b>Power ${power(p)}</b>${fleeBonus(p)?` · Flee +${fleeBonus(p)}`:""}</span>
+  <span class="chip kin ${p.kin!=null?"":"empty"}">${p.kin!=null?E(kinN(p)):"No kin"}</span><span class="chip calling ${p.calling!=null?"":"empty"}">${p.calling!=null?E(calN(p)):"No calling"}</span>${p.weak?`<span class="chip" style="color:var(--bad)">Hexed -${p.weak}</span>`:""}`;
+}
+function renderCards(){
+  const me=myIdx();
+  if(me<0){$("#gear").innerHTML="";$("#hand").innerHTML="";$("#gearsum").textContent="";$("#handsum").textContent="";return;}
+  const p=S.seats[me];
+  $("#gear").innerHTML=p.eq.length?p.eq.map(id=>cardHTML(cd(id),{loc:"eq",p})).join(""):`<span class="empty-row">Nothing equipped. Tap gear in your hand to put it on.</span>`;
+  $("#hand").innerHTML=p.hand.length?p.hand.map(id=>cardHTML(cd(id),{loc:"hand",cls:liveCard(cd(id))?"live":""})).join(""):`<span class="empty-row">Your hand is empty.</span>`;
+  $("#gearsum").textContent=p.eq.length?`+${gearTotal(p)} from gear`:"";
+  $("#handsum").textContent=`${p.hand.length} / ${handLimit(p)}`;$("#handsum").style.color=p.hand.length>handLimit(p)?"var(--bad)":"";
+}
+setInterval(()=>{document.querySelectorAll(".countdown[data-dl]").forEach(el=>{el.textContent=Math.max(0,Math.ceil((+el.dataset.dl-Date.now())/1000))+"s";});},1000);
+let toastT=null;
+function toast(msg){let h=$("#toasthost");if(!h||$("#game").hidden){h=$("#screen");}const el=document.createElement("div");el.id="toast";el.textContent=msg;el.style.position="fixed";el.style.top="calc(12px + env(safe-area-inset-top,0px))";document.querySelectorAll("#toast").forEach(x=>x.remove());document.body.appendChild(el);clearTimeout(toastT);toastT=setTimeout(()=>el.remove(),2600);}
+
+/* ---- what can I do with a card right now ---- */
+function myFree(){const me=myIdx();return S&&S.status==="play"&&S.phase!=="over"&&S.cur===me&&["door","post","free"].includes(S.phase)&&!S.combat&&!isPending();}
+function myCombatWindow(){const K=S&&S.combat,me=myIdx();if(!K||isPending())return false;return (K.stage==="hero"&&(K.hero===me||K.helper===me))||(K.stage==="meddle"&&K.waiting.includes(me));}
+function liveCard(c){
+  const me=myIdx(),p=S.seats[me];if(S.phase==="over"||isPending())return false;
+  if(myCombatWindow()){const K=S.combat;if(c.type==="modifier")return true;if(c.type==="oneshot"&&(!c.escape||(K.stage==="hero")))return true;if(c.type==="levelup"&&K.stage==="hero"&&p.level<9)return true;}
+  if(myFree()){
+    if(c.type==="gear"&&!canEquip(p,c))return true;
+    if((c.type==="kin"&&p.kin==null)||(c.type==="calling"&&p.calling==null))return true;
+    if(c.type==="curse"||c.type==="levelup"&&p.level<9)return true;
+    if(c.type==="monster"&&S.phase==="post")return true;
+  }
+  return false;
+}
+function cardActions(c,loc){
+  const me=myIdx(),p=me>=0?S.seats[me]:null,A=[];if(!p||loc==="view")return A;
+  const free=myFree(),cw=myCombatWindow(),K=S.combat;
+  if(loc==="hand"){
+    if(c.type==="gear"&&free){const r=canEquip(p,c);A.push({l:r||"Equip",primary:!r,dis:!!r,a:{t:"EQUIP",c:c.id}});}
+    if((c.type==="kin"||c.type==="calling")&&free)A.push({l:p[c.type]!=null?`Become a ${c.n} (replaces ${cd(p[c.type]).n})`:`Become a ${c.n}`,primary:true,a:{t:"IDENT",c:c.id}});
+    if(c.type==="levelup"&&(free||(cw&&K.stage==="hero")))A.push({l:p.level>=9?"Can't give the winning level":"Gain a level",primary:p.level<9,dis:p.level>=9,a:{t:"LEVELUP",c:c.id}});
+    if(c.type==="curse"&&free)A.push({l:"Curse a rival…",primary:true,f:async()=>{const t=await targetSheet(`Curse with ${c.n}`,curseText(c.eff));if(t!=null)dispatch({t:"CURSE",c:c.id,to:t});}});
+    if(c.type==="monster"&&free&&S.phase==="post")A.push({l:"Fight it now",primary:true,a:{t:"TROUBLE",c:c.id}});
+    if(cw){
+      const own=K.hero===me||K.helper===me;
+      if(c.type==="oneshot"){
+        if(c.escape){if(K.stage==="hero")A.push({l:"Throw it and escape",primary:true,a:{t:"PLAY",c:c.id,side:"hero"}});}
+        else if(c.banish)A.push({l:"Banish the monster",primary:true,a:{t:"PLAY",c:c.id,side:"monster"}});
+        else{W=S;const v=shotValue(me,c,"hero",K);W=null;A.push({l:`+${v} to ${own?"your side":S.seats[K.hero].name+"'s side"}`,primary:own,a:{t:"PLAY",c:c.id,side:"hero"}});A.push({l:`+${c.b} to the monster`,primary:!own,a:{t:"PLAY",c:c.id,side:"monster"}});}
+      }
+      if(c.type==="modifier")A.push({l:`Make the ${cd(K.ms[0].id).n} ${c.n} (${c.mod>0?"+":""}${c.mod})`,primary:true,a:{t:"PLAY",c:c.id,side:"monster"}});
+    }
+    if(free&&c.gold&&p.level<9)A.push({l:`Sell… (${sellVal(p,c)} gold)`,f:()=>sellSheet(c.id)});
+    if(free)A.push({l:"Discard",danger:true,a:{t:"DISCARD",c:c.id}});
+  }else if(loc==="eq"){
+    if(!active(p,c))A.push({l:canEquip(p,c)||"Inactive",dis:true});
+    if(free){A.push({l:"Unequip (back to hand)",a:{t:"UNEQUIP",c:c.id}});if(p.level<9)A.push({l:`Sell… (${sellVal(p,c)} gold)`,f:()=>sellSheet(c.id)});}
+  }
+  return A;
+}
+async function openCard(c,loc){
+  W=S;const A=cardActions(c,loc);const desc=describe(c);W=null;
+  let note="";
+  if(loc==="hand"&&!A.length)note=c.type==="oneshot"||c.type==="modifier"?"Play this during a fight.":c.type==="monster"?"After opening a door with no monster behind it, you can fight this instead of looting.":"You can play this on your own turn, outside of a fight.";
+  W=S;const big=cardHTML(c,{big:true,p:loc==="eq"?S.seats[myIdx()]:null});W=null;
+  const v=await sheet(`<div class="detail">${big}<div class="txt"><h2>${E(c.n)}</h2>${desc}</div></div>${note?`<p class="hint" style="text-align:left">${note}</p>`:""}
+  <div class="sheet-btns">${A.map((x,i)=>`<button class="btn ${x.primary?"primary":""} ${x.danger?"danger":""}" data-sv="${i}" ${x.dis?"disabled":""}>${E(x.l)}</button>`).join("")}<button class="btn" data-sv="close">Close</button></div>`);
+  if(v!=null&&v!=="close"){const x=A[+v];if(x.a)dispatch(x.a);else if(x.f)await x.f();}
+}
+
+/* ---- sheets ---- */
+let SH=null;
+function sheet(html,{modal=false,onClick=null}={}){return new Promise(res=>{if(SH)SH.res(null);SH={res,modal,onClick};$("#sheetbody").innerHTML=html;$("#sheet").hidden=false;const f=$("#sheetbody").querySelector("input,button");f&&f.focus({preventScroll:true});});}
+function closeSheet(v){if(!SH)return;const s=SH;SH=null;$("#sheet").hidden=true;s.res(v);}
+$("#sheet").addEventListener("click",e=>{
+  e.stopPropagation();
+  if(!SH)return;if(e.target.id==="sheet"){if(!SH.modal)closeSheet(null);return;}
+  const b=e.target.closest("[data-sv]");if(!b||b.disabled)return;const v=b.dataset.sv;
+  if(SH.onClick&&SH.onClick(v,$("#sheetbody"),b))return;closeSheet(v);
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&SH&&!SH.modal)closeSheet(null);});
+function pickCards(title,text,ids,n,verb){
+  const sel=new Set();W=S;const cards=ids.map(id=>cd(id));W=null;
+  const body=()=>`<h2>${E(title)}</h2><p>${text}</p><div class="gridpick">${cards.map(c=>cardHTML(c,{cls:sel.has(c.id)?"sel":""}).replace("<button",`<button data-sv="c:${c.id}"`)).join("")}</div>
+  <div class="sheet-btns"><button class="btn primary" data-sv="ok" ${sel.size===n?"":"disabled"}>${verb} ${sel.size} of ${n}</button><button class="btn" data-sv="cancel">Not yet</button></div>`;
+  return sheet(body(),{onClick:(v,host)=>{if(v.startsWith("c:")){const id=+v.slice(2);if(sel.has(id))sel.delete(id);else if(sel.size<n)sel.add(id);host.innerHTML=body();return true;}}}).then(v=>v==="ok"?[...sel]:null);
+}
+async function sellSheet(pre){
+  const me=myIdx();W=S;const p=S.seats[me];
+  const items=[...p.hand.filter(id=>cd(id).gold),...p.eq].map(id=>cd(id));W=null;
+  if(!items.length)return toast("You have nothing to sell.");
+  const sel=new Set(pre!=null?[pre]:[]);
+  const body=()=>{W=S;const tot=items.filter(c=>sel.has(c.id)).reduce((a,c)=>a+sellVal(p,c),0),lv=Math.min(Math.floor(tot/1000),Math.max(0,9-p.level));
+    const h=`<h2>Sell items</h2><p>Every 1,000 gold buys one level. Leftover gold is lost, and you can't buy level 10.${kinN(p)==="Goblin"?" Goblins get +100 gold per item.":""}</p>
+    <div class="gridpick">${items.map(c=>cardHTML(c,{cls:sel.has(c.id)?"sel":"",p}).replace("<button",`<button data-sv="c:${c.id}"`)).join("")}</div>
+    <p><b>${tot} gold</b> selected → ${pl(lv,"level")}</p><div class="sheet-btns"><button class="btn primary" data-sv="ok" ${sel.size?"":"disabled"}>Sell ${pl(sel.size,"item")}</button><button class="btn" data-sv="cancel">Cancel</button></div>`;W=null;return h;};
+  const v=await sheet(body(),{onClick:(v,host)=>{if(v.startsWith("c:")){const id=+v.slice(2);sel.has(id)?sel.delete(id):sel.add(id);host.innerHTML=body();return true;}}});
+  if(v==="ok")dispatch({t:"SELL",cs:[...sel]});
+}
+async function targetSheet(title,text,extra){
+  const me=myIdx();W=S;
+  const html=`<h2>${E(title)}</h2><p>${text}</p>${extra||""}<div class="sheet-btns">${S.seats.map((p,i)=>i===me?"":`<button class="tgt" data-sv="t:${i}" style="--c:${COLORS[i%6]}"><span class="lv">${p.level}</span><span class="info"><b>${E(p.name)}</b><br><span class="sub">${E([kinN(p),calN(p)].filter(Boolean).join(" ")||"No kin or calling")} · Power ${power(p)} · ${pl(p.hand.length,"card")}</span></span></button>`).join("")}<button class="btn" data-sv="cancel">Cancel</button></div>`;W=null;
+  const v=await sheet(html);return v&&v.startsWith("t:")?+v.slice(2):null;
+}
+async function helpSheet(){
+  const K=S.combat,me=myIdx();W=S;const tc=treasureCount(K),hs=heroSide(K),ms=monSide(K);
+  const rows=S.seats.map((p,i)=>i===me||p.dead||K.asked.includes(i)?"":`<button class="tgt" data-sv="t:${i}" style="--c:${COLORS[i%6]}"><span class="lv">${p.level}</span><span class="info"><b>${E(p.name)}</b>${p.bot?"":" (player)"}<br><span class="sub">Power ${power(p)} · your side would be ${hs+power(p)} vs ${ms}</span></span></button>`).join("");W=null;
+  let offer=Math.min(1,tc);
+  const body=()=>`<h2>Ask for help</h2><p>Your helper adds their power to your side. Offer some of the treasure to make it worth their while. Players get 30 seconds to answer.</p>
+  <div class="stepper"><button data-sv="minus" aria-label="Offer less">−</button><span>${offer}</span><button data-sv="plus" aria-label="Offer more">+</button><p style="flex:1">of ${pl(tc,"treasure")} offered</p></div>
+  <div class="sheet-btns">${rows||"<p class='hint'>Nobody left to ask.</p>"}<button class="btn" data-sv="cancel">Never mind</button></div>`;
+  const v=await sheet(body(),{onClick:(v,host)=>{if(v==="minus"){offer=Math.max(0,offer-1);host.innerHTML=body();return true;}if(v==="plus"){offer=Math.min(tc,offer+1);host.innerHTML=body();return true;}}});
+  if(v&&v.startsWith("t:"))dispatch({t:"ASK",to:+v.slice(2),offer});
+}
+function rivalSheet(i){
+  W=S;const p=S.seats[i];
+  const html=`<h2 style="color:${COLORS[i%6]}">${E(p.name)}</h2><p>Level <b>${p.level}</b> · Power <b>${power(p)}</b> · ${E([kinN(p),calN(p)].filter(Boolean).join(" ")||"No kin or calling")} · ${pl(p.hand.length,"card")} in hand${p.weak?` · hexed -${p.weak}`:""}${p.bot?" · bot":""}</p>
+  <h3>Equipped</h3><div class="gridpick">${p.eq.length?p.eq.map(id=>cardHTML(cd(id),{p,loc:"view"})).join(""):"<p class='hint'>Nothing.</p>"}</div>
+  <div class="sheet-btns">${MODE==="net"&&myIdx()>=0&&!p.bot&&p.uid!==MYUID?`<button class="btn" data-sv="botify">Let a bot play for ${E(p.name)}</button>`:""}<button class="btn" data-sv="x">Close</button></div>`;W=null;
+  sheet(html).then(v=>{if(v==="botify")dispatch({t:"BOTIFY",s:i});});
+}
+function logSheet(){sheet(`<h2>Adventure log</h2><div class="log" style="margin:0;border:0;padding:0">${S.log.slice().reverse().map(l=>`<div>${fmt(l)}</div>`).join("")}</div><div class="sheet-btns"><button class="btn" data-sv="x">Close</button></div>`);}
+function rulesSheet(){
+  sheet(`<h2>How to play</h2><div class="rules">
+  <p>Be the first to reach <b>level 10</b>. The winning level must come from defeating a monster.</p>
+  <h3>Your turn</h3><ol><li><b>Open a door.</b> A monster means a fight. A curse hits you. Anything else goes to your hand.</li>
+  <li><b>No monster?</b> Loot the room (take a face-down door card), or fight a monster from your hand.</li>
+  <li><b>Tidy up.</b> Equip gear, sell items, play your kin and calling. Then end your turn.</li>
+  <li><b>Charity.</b> If your hand is over the limit (5), give the extras to the lowest-level player.</li></ol>
+  <h3>Fighting</h3><ul><li>Your power is your level plus your gear and bonuses. Beat the monster's level to win its levels and treasure.</li>
+  <li>When you press Fight, every rival gets 25 seconds to meddle with enhancers and one-shots. If anyone does, you can respond.</li>
+  <li>Losing? Ask a rival to help for some of the treasure, or run: roll 5 or more to escape. If you're caught, you take the Bad Stuff.</li></ul>
+  <h3>Gear</h3><ul><li>One headgear, one armor, one footgear, two hands of items, any number of trinkets. Only one <b>Big</b> item at a time.</li>
+  <li>Sell items for gold: every 1,000 gold buys a level (never level 10).</li></ul>
+  <h3>Playing online</h3><ul><li>Create a game and share the 4-letter code. Friends open this same page and join with it.</li>
+  <li>The game is saved as you play. Anyone can close the page and come back to the same code. If the player running the game leaves, another player's device takes over.</li>
+  <li>If a friend drops out, tap their name and let a bot play for them. They take their seat back by rejoining with the same code.</li></ul>
+  <h3>Custom cards</h3><p>Use the card editor to add your own cards. Turn them on in the lobby before starting. Custom kins and callings have no automatic effect; apply their rules by agreement.</p>
+  <p class="hint" style="text-align:left">Tap any card to read it. Glowing cards can be played right now.</p></div><div class="sheet-btns"><button class="btn primary" data-sv="x">Got it</button></div>`);
+}
+
+/* ---- custom card editor ---- */
+const TYPES=[["monster","Monster"],["curse","Curse"],["modifier","Monster enhancer"],["kin","Kin"],["calling","Calling"],["gear","Gear"],["oneshot","One-shot"],["levelup","Go up a level"]];
+const BADOPTS=[["","None"],["level","Lose levels"],["slot:head","Lose headgear"],["slot:body","Lose armor"],["slot:feet","Lose footgear"],["slot:hand","Lose a hand item"],["cards","Discard cards"],["hand","Discard whole hand"],["best","Lose most valuable item"],["death","Death"]];
+const CURSEOPTS=[["level","Lose levels"],["slot:head","Lose headgear"],["slot:body","Lose armor"],["slot:feet","Lose footgear"],["slot:hand","Lose a hand item"],["cards","Discard cards"],["kin","Lose kin"],["calling","Lose calling"],["weak","Weaker in next fight"]];
+function renderEditor(){
+  const sc=$("#screen");sc.className="screen";
+  const shared=!!DB;
+  sc.innerHTML=`<h2>Custom cards</h2>
+  <p>Add cards to play with alongside, or instead of, the base set. ${shared?"Cards saved here are shared with everyone who can open this page.":"Cards are saved on this device only."}</p>
+  ${shared&&CANWRITE===false?`<p class="note warn" style="text-align:left">You need edit access to this page to add cards.</p>`:""}
+  <div class="row" style="max-width:none"><button class="btn primary" data-act="newcard" ${shared&&CANWRITE===false?"disabled":""}>Add a card</button><button class="btn" data-act="home">Done</button></div>
+  ${!customLoaded?`<p class="hint">Loading cards…</p>`:CUSTOM.length?`<div class="ed-list">${CUSTOM.map(x=>{const d=normDef(x.def);if(!d)return "";return `<div class="ed-item">${cardHTML({...d,id:0})}<div class="info"><b>${E(d.n)}</b><span class="sub">${typeLabel(d)}${d.c>1?` · ${d.c} copies`:""}</span></div><button class="iconbtn" data-act="editcard" data-cid="${E(x.id)}">Edit</button></div>`;}).join("")}</div>`
+  :`<p class="hint" style="text-align:left">No custom cards yet. Tap “Add a card” to make your first one.</p>`}`;
+}
+function badSel(name,cur,opts){return `<select id="${name}">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?"selected":""}>${l}</option>`).join("")}</select>`;}
+function badKey(b){return b?(b.k==="slot"?"slot:"+b.slot:b.k):"";}
+function fieldsFor(d){
+  const num=(id,label,v,min,max)=>`<div class="field"><label for="${id}">${label}</label><input type="number" id="${id}" value="${v}" min="${min}" max="${max}" inputmode="numeric"></div>`;
+  const callings=[...new Set(["Paladin","Bard","Scavenger","Necromancer",...CUSTOM.map(x=>x.def).filter(x=>x&&x.type==="calling").map(x=>str(x.n,24))])];
+  switch(d.type){
+    case "monster":{const b=d.bad||[];return num("f-lv","Level",d.lv??3,1,30)+num("f-t","Treasures",d.t??1,1,6)+num("f-lvls","Levels gained",d.lvls??1,1,3)+num("f-flee","Flee modifier",d.flee??0,-3,3)
+      +`<div class="field"><label for="f-b1">Bad Stuff</label>${badSel("f-b1",badKey(b[0])||"level",BADOPTS.slice(1))}</div>`+num("f-b1n","Amount (levels/cards)",b[0]?.n??1,1,6)
+      +`<div class="field"><label for="f-b2">Also</label>${badSel("f-b2",badKey(b[1]),BADOPTS)}</div>`+num("f-b2n","Amount",b[1]?.n??1,1,6);}
+    case "curse":return `<div class="field"><label for="f-e">Effect</label>${badSel("f-e",badKey(d.eff)||"level",CURSEOPTS)}</div>`+num("f-en","Amount",d.eff?.n??1,1,6);
+    case "modifier":return num("f-mod","Level change (negative to weaken)",d.mod??5,-10,15)+num("f-td","Treasure change",d.td??1,-2,3);
+    case "gear":return `<div class="field"><label for="f-slot">Slot</label>${badSel("f-slot",d.slot||"hand",[["head","Headgear"],["body","Armor"],["feet","Footgear"],["hand","Hand item"],["misc","Trinket (no slot)"]])}</div>`
+      +num("f-hands","Hands (for hand items)",d.hands||1,1,2)+num("f-b","Combat bonus",d.b??1,0,8)+num("f-gold","Gold value",d.gold??200,0,2000)+num("f-fl","Flee bonus",d.flee??0,0,3)
+      +`<div class="field"><label for="f-req">Only usable by</label>${badSel("f-req",d.req?.calling||"",[["","Anyone"],...callings.map(c=>[c,c])])}</div>`
+      +`<label class="field" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-big" ${d.big?"checked":""} style="width:20px;height:20px;accent-color:var(--brass)"> Big item</label>`;
+    case "oneshot":return `<div class="field"><label for="f-mode">Effect</label>${badSel("f-mode",d.escape?"escape":d.banish?"banish":"bonus",[["bonus","Bonus to either side"],["escape","Escape automatically"],["banish","Banish the monster"]])}</div>`+num("f-b","Bonus",d.b||3,1,10)+num("f-gold","Gold value",d.gold??200,0,2000);
+    default:return "";
+  }
+}
+function readBad(sel,n){const v=$(sel)?.value;if(!v)return null;if(v.startsWith("slot:"))return {k:"slot",slot:v.slice(5)};return {k:v,n:+$(n).value};}
+function readForm(type){
+  const v=id=>$(id)?.value,num=id=>+v(id);
+  const d={type,n:str(v("#f-n"),40).replace(/@/g,""),text:v("#f-text"),c:num("#f-c")};
+  if(type==="monster")Object.assign(d,{lv:num("#f-lv"),t:num("#f-t"),lvls:num("#f-lvls"),flee:num("#f-flee"),bad:[readBad("#f-b1","#f-b1n"),readBad("#f-b2","#f-b2n")].filter(Boolean)});
+  if(type==="curse"){const e=readBad("#f-e","#f-en");d.eff=e;}
+  if(type==="modifier")Object.assign(d,{mod:num("#f-mod"),td:num("#f-td")});
+  if(type==="gear")Object.assign(d,{slot:v("#f-slot"),hands:num("#f-hands"),b:num("#f-b"),gold:num("#f-gold"),flee:num("#f-fl"),req:v("#f-req"),big:$("#f-big")?.checked});
+  if(type==="oneshot")Object.assign(d,{mode:v("#f-mode"),b:num("#f-b"),gold:num("#f-gold")});
+  return d;
+}
+async function cardForm(id){
+  const ex=id?CUSTOM.find(x=>x.id===id):null;let d=ex?{...ex.def}:{type:"monster",c:1};
+  const body=()=>`<h2>${ex?"Edit card":"New card"}</h2>
+  <div class="ed-grid"><div class="field wide"><label for="f-type">Card type</label>${badSel("f-type",d.type,TYPES)}</div>
+  <div class="field wide"><label for="f-n">Name</label><input type="text" id="f-n" maxlength="40" value="${E(d.n||"")}" placeholder="Card name"></div>
+  ${fieldsFor(d)}
+  <div class="field"><label for="f-c">Copies in the deck</label><input type="number" id="f-c" value="${d.c||1}" min="1" max="4" inputmode="numeric"></div>
+  <div class="field wide"><label for="f-text">Rules text${d.type==="kin"||d.type==="calling"?" (applied by agreement)":" (optional)"}</label><textarea id="f-text" maxlength="220">${E(d.text||"")}</textarea></div></div>
+  <p class="note warn" id="f-err" hidden style="text-align:left">Give the card a name.</p>
+  <div class="sheet-btns"><button class="btn primary" data-sv="save">Save card</button>${ex?`<button class="btn danger" data-sv="del">Delete card</button>`:""}<button class="btn" data-sv="cancel">Cancel</button></div>`;
+  const v=await sheet(body(),{modal:true,onClick:(v,host)=>{
+    if(v==="save"&&!str($("#f-n").value,40)){$("#f-err").hidden=false;return true;}
+    if(v==="del"&&!host.dataset.confirm){host.dataset.confirm="1";const b=host.querySelector('[data-sv="del"]');b.textContent="Tap again to delete";return true;}
+  }});
+  if(v==="save"){const raw=readForm($("#f-type")?.value||d.type);if(normDef(raw))await saveCustom(ex?.id,raw);}
+  if(v==="del"&&ex)await deleteCustom(ex.id);
+}
+document.addEventListener("change",e=>{
+  if(e.target.id==="f-type"&&SH){const host=$("#sheetbody");const keep={n:$("#f-n").value,text:$("#f-text").value,c:+$("#f-c").value};const grid=host.querySelector(".ed-grid");
+    const d={type:e.target.value,...keep};grid.innerHTML=`<div class="field wide"><label for="f-type">Card type</label>${badSel("f-type",d.type,TYPES)}</div><div class="field wide"><label for="f-n">Name</label><input type="text" id="f-n" maxlength="40" value="${E(d.n)}"></div>${fieldsFor(d)}<div class="field"><label for="f-c">Copies in the deck</label><input type="number" id="f-c" value="${d.c||1}" min="1" max="4"></div><div class="field wide"><label for="f-text">Rules text</label><textarea id="f-text" maxlength="220">${E(d.text)}</textarea></div>`;}
+  if(e.target.id==="opt-base"||e.target.id==="opt-custom")dispatch({t:"OPTS",base:$("#opt-base").checked,custom:$("#opt-custom").checked});
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="nick"){NAME=e.target.value.slice(0,18);lsSet("cc-name",NAME);}
+  if(e.target.id==="joincode"){JOINCODE=e.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4);e.target.value=JOINCODE;}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="joincode")$('[data-act="join"]')?.click();});
+
+/* ---- clicks ---- */
+document.addEventListener("click",async e=>{
+  if(!e.target.isConnected||e.target.closest("#sheet"))return;
+  const card=e.target.closest(".card[data-id]");
+  if(card&&S&&+card.dataset.id&&VIEW==="game"){W=S;const c=S.cards[+card.dataset.id];W=null;if(c)openCard(c,card.dataset.loc||"view");return;}
+  const rv=e.target.closest("[data-rival]");if(rv){rivalSheet(+rv.dataset.rival);return;}
+  const b=e.target.closest("[data-act]");if(!b||b.disabled)return;
+  const a=b.dataset.act;
+  switch(a){
+    case "rules":return rulesSheet();
+    case "log":return logSheet();
+    case "home":return goHome();
+    case "solon":SOLO_N=+b.dataset.n;return renderAll();
+    case "solo":return startSolo(SOLO_N);
+    case "resume":return resumeSolo();
+    case "again":{const n=S.seats.length-1;lsSet("cc-solo",null);return startSolo(n);}
+    case "editor":VIEW="editor";loadCustom();return renderAll();
+    case "newcard":return cardForm(null);
+    case "editcard":return cardForm(b.dataset.cid);
+    case "create":return createOnline();
+    case "join":if(JOINCODE.length===4)return connect(JOINCODE);return toast("Enter the 4-letter game code.");
+    case "rejoin":return connect(b.dataset.code);
+    case "leave":if(S&&S.owner!==MYUID&&myIdx()>=0)dispatch({t:"LEAVE"});return goHome();
+    case "bots":return dispatch({t:"BOTS",n:S.seats.filter(s=>s.bot).length+(+b.dataset.d)});
+    case "start":return dispatch({t:"START",custom:S.opts.custom?CUSTOM.map(x=>x.def):[]});
+    case "tolobby":return dispatch({t:"LOBBY"});
+    case "open":return dispatch({t:"OPEN"});
+    case "loot":return dispatch({t:"LOOT"});
+    case "end":return dispatch({t:"END"});
+    case "fight":return dispatch({t:"FIGHT"});
+    case "run":return dispatch({t:"RUN"});
+    case "pass":return dispatch({t:"PASS"});
+    case "help":return helpSheet();
+    case "answer":return dispatch({t:"ANSWER",yes:b.dataset.yes==="1"});
+    case "necro":return dispatch({t:"NECRO",yes:b.dataset.yes==="1"});
+    case "sell":return sellSheet(null);
+    case "charity":{const me=myIdx();W=S;const n=charityOver(me);W=null;W=S;const ids=S.seats[me].hand.slice();W=null;const pick=await pickCards("Too many cards",`Choose ${pl(n,"card")} to give away. They go to the lowest-level player, or the discard pile if that is you.`,ids,n,"Give away");if(pick)dispatch({t:"GIVE",cs:pick});return;}
+  }
+});
+window.__cc={startSolo,get S(){return S},set fast(v){FAST=v},apply:(uid,a)=>commit(()=>apply(uid,a))};
+boot();
+
+</script>
+</body>
+</html>
