@@ -27,7 +27,7 @@ There is no server. Players connect directly to each other in the browser with [
 
 ## Custom cards
 
-Open *Custom cards* to add your own monsters, curses, gear, one-shots and more. Custom cards are saved on the device that made them and are sent to everyone when that player starts a game. Turn them on in the lobby. Custom kins and callings have no automatic effect, so apply their rules by agreement.
+Open *Custom cards* to add your own monsters, curses, gear, one-shots and more. Custom cards are saved on the device that made them and are sent to everyone when that player starts a game. Turn them on in the lobby. Custom races and classes have no automatic effect, so apply their rules by agreement.
 
 ## Rules in short
 

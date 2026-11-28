@@ -318,7 +318,7 @@ curse("Career Crisis",{k:"calling"});
 curse("Pickpocketed",{k:"cards",n:2});
 curse("Hex of Wobbly Knees",{k:"weak",n:3},{c:2});
 
-// Kins and callings
+// Races and classes
 ident("kin","Goblin","Your hand limit is 7 instead of 5. Items you sell are worth +100 gold each.");
 ident("kin","Ghost","You escape monsters on a roll of 3 or more instead of 5 or more.");
 ident("kin","Lizardfolk","+2 in combat while you wear no armor.");
@@ -379,7 +379,7 @@ const SLOTWORD={head:"headgear",body:"armor",feet:"footgear",hand:"an item from 
 function cat(c){return c.type;}
 function typeLabel(c){
   switch(c.type){
-    case "monster":return "Monster";case "curse":return "Curse";case "kin":return "Kin";case "calling":return "Calling";
+    case "monster":return "Monster";case "curse":return "Curse";case "kin":return "Race";case "calling":return "Class";
     case "modifier":return "Enhancer";case "oneshot":return "One-shot";case "levelup":return "Go up a level";
     case "gear":return c.slot==="hand"?(c.hands===2?"Two hands":"One hand"):SLOT[c.slot];
   }
@@ -399,7 +399,7 @@ function badText(list){
       case "cards":return `Discard ${b.n} random cards from your hand.`;
       case "hand":return "Discard your whole hand.";
       case "best":return "Lose your most valuable equipped item.";
-      case "death":return "You die: lose all your cards, keep your level, kin and calling.";
+      case "death":return "You die: lose all your cards, keep your level, race and class.";
     }
   }).join(" ");
 }
@@ -407,8 +407,8 @@ function curseText(e){
   switch(e.k){
     case "slot":return e.slot==="hand"?"The victim loses one item from their hands.":`The victim loses their ${SLOTWORD[e.slot]}.`;
     case "level":return "The victim loses a level.";
-    case "kin":return "The victim loses their kin.";
-    case "calling":return "The victim loses their calling.";
+    case "kin":return "The victim loses their race.";
+    case "calling":return "The victim loses their class.";
     case "cards":return `The victim discards ${e.n} random cards.`;
     case "weak":return `The victim is at -${e.n} in their next fight.`;
   }
@@ -435,7 +435,7 @@ function describe(c){
   }else if(c.type==="levelup"){
     L.push(`<span class="meta">Go up a level</span><span>Play any time to gain 1 level. It can't give you the winning level.</span>`);
   }else{
-    L.push(`<span class="meta">${typeLabel(c)}</span><span>${esc(c.text)}</span><span>Play it on your turn. You can only have one ${c.type}.</span>`);
+    L.push(`<span class="meta">${typeLabel(c)}</span><span>${esc(c.text)}</span><span>Play it on your turn. You can only have one ${typeLabel(c).toLowerCase()}.</span>`);
   }
   if(c.flavor)L.push(`<span class="flavor">${esc(c.flavor)}</span>`);
   return L.join("");
@@ -540,8 +540,8 @@ function applyCurse(ti,id,by){
   const t=seat(ti),c=cd(id),e=c.eff;let r="";
   if(e.k==="slot"){const l=loseSlot(t,e.slot);r=l?`loses the ${E(l.n)}`:"has nothing there to lose";}
   else if(e.k==="level")r=loseLevels(t,e.n||1)?"loses a level":"is already level 1";
-  else if(e.k==="kin"){if(t.kin!=null){r=`stops being a ${E(cd(t.kin).n)}`;discW(t.kin);t.kin=null;}else r="has no kin to lose";}
-  else if(e.k==="calling"){if(t.calling!=null){r=`stops being a ${E(cd(t.calling).n)}`;discW(t.calling);t.calling=null;}else r="has no calling to lose";}
+  else if(e.k==="kin"){if(t.kin!=null){r=`stops being a ${E(cd(t.kin).n)}`;discW(t.kin);t.kin=null;}else r="has no race to lose";}
+  else if(e.k==="calling"){if(t.calling!=null){r=`stops being a ${E(cd(t.calling).n)}`;discW(t.calling);t.calling=null;}else r="has no class to lose";}
   else if(e.k==="cards")r=`discards ${pl(loseRandom(t,e.n||1),"card")}`;
   else if(e.k==="weak"){t.weak=e.n||3;r=`fights at -${t.weak} next time`;}
   L(`${by!=null?`${N(by)} curses ${N(ti)} with`:`${N(ti)} walks into`} <b>${E(c.n)}</b>: ${N(ti)} ${r}.`);
@@ -1451,7 +1451,7 @@ function renderTable(){
     ${MODE==="local"?`<button class="btn primary" data-act="again" style="flex:none;padding-inline:28px">Play again</button>`:S.owner===MYUID?`<button class="btn primary" data-act="tolobby" style="flex:none;padding-inline:28px">Back to the lobby</button>`:`<p class="note">Waiting for the host to set up the next game.</p>`}</div>`;
   }else if(S.combat){
     const K=S.combat,hs=heroSide(K),ms=monSide(K),win=heroWins(K),hp=S.seats[K.hero];
-    const brk=`Level ${hp.level} · gear +${gearTotal(hp)}${kinBonus(hp)?` · kin +${kinBonus(hp)}`:""}${hp.weak?` · hex -${hp.weak}`:""}${K.heroMod?` · one-shots +${K.heroMod}`:""}`;
+    const brk=`Level ${hp.level} · gear +${gearTotal(hp)}${kinBonus(hp)?` · race +${kinBonus(hp)}`:""}${hp.weak?` · hex -${hp.weak}`:""}${K.heroMod?` · one-shots +${K.heroMod}`:""}`;
     h=`<div class="combat"><div class="side hero"><span class="lbl">${nm(K.hero)}</span><span class="pw">${hs}</span><span class="brk">${brk}</span>${K.helper!=null?`<span class="helper">+ ${E(S.seats[K.helper].name)} (${power(S.seats[K.helper])})</span>`:""}</div>
     <div class="vs">vs</div>
     <div class="side mon"><span class="lbl">Monster</span>${K.ms.map(m=>{const c=cd(m.id),vb=vsBonus(c,K);return `${cardHTML(c,{loc:"view"})}${m.mod?`<span class="modchip">${m.mod>0?"+":""}${m.mod}</span>`:""}${vb?`<span class="modchip">${vb>0?"+":""}${vb} vs ${E(hp.name)}</span>`:""}`;}).join("")}<span class="pw">${ms}</span></div></div>
@@ -1472,7 +1472,7 @@ function renderTable(){
     if(S.cur===me&&S.phase==="free")h+=`<p class="hint">${overLimitHint()}</p>`;
   }else{
     const p=S.seats[S.cur];
-    h=S.cur===me?(S.phase==="door"?`<p class="prompt">A door waits.</p><p class="hint">Equip gear and play your kin or calling now if you like. Then open the door.</p>`:`<p class="prompt">The dust settles.</p><p class="hint">${overLimitHint()}</p>`):`<p class="prompt">${E(p.name)} creeps down the corridor…</p>`;
+    h=S.cur===me?(S.phase==="door"?`<p class="prompt">A door waits.</p><p class="hint">Equip gear and play your race or class now if you like. Then open the door.</p>`:`<p class="prompt">The dust settles.</p><p class="hint">${overLimitHint()}</p>`):`<p class="prompt">${E(p.name)} creeps down the corridor…</p>`;
   }
   const recent=S.log.slice(-4);
   h+=`<div class="log">${recent.map((l,i)=>`<div class="${i===recent.length-1?"new":""}">${fmt(l)}</div>`).join("")}<button data-act="log">Full log</button></div><div id="dicehost"></div><div id="toasthost"></div>`;
@@ -1503,7 +1503,7 @@ function renderTable3D(){
     if(S.cur===me&&S.phase==="free"&&S.seats[me].hand.length>handLimit(S.seats[me]))top+=`<p class="hint">Over your hand limit: play, equip or sell before ending your turn.</p>`;
   }else{
     const p=S.seats[S.cur];
-    top=S.cur===me?(S.phase==="door"?`<p class="prompt">A door waits.</p><p class="hint">Equip gear and play your kin or calling, then open the door.</p>`:`<p class="prompt">The dust settles.</p>`):`<p class="prompt">${E(p.name)} creeps down the corridor…</p>`;
+    top=S.cur===me?(S.phase==="door"?`<p class="prompt">A door waits.</p><p class="hint">Equip gear and play your race or class, then open the door.</p>`:`<p class="prompt">The dust settles.</p>`):`<p class="prompt">${E(p.name)} creeps down the corridor…</p>`;
   }
   const recent=S.log.slice(-1);
   t.innerHTML=`<div class="t3top">${top}<div id="dicehost"></div><div id="toasthost"></div></div><div class="t3bot"><div class="log">${recent.map((l,i)=>`<div class="${i===recent.length-1?"new":""}">${fmt(l)}</div>`).join("")}<button data-act="log">Full log</button></div></div>`;
@@ -1545,7 +1545,7 @@ function renderMe(){
   const me=myIdx();if(me<0){$("#me").innerHTML="";return;}
   const p=S.seats[me];
   $("#me").innerHTML=`<span class="me-lv">${p.level}</span><span class="me-stats">Level<br><b>Power ${power(p)}</b>${fleeBonus(p)?` · Flee +${fleeBonus(p)}`:""}</span>
-  <span class="chip kin ${p.kin!=null?"":"empty"}">${p.kin!=null?E(kinN(p)):"No kin"}</span><span class="chip calling ${p.calling!=null?"":"empty"}">${p.calling!=null?E(calN(p)):"No calling"}</span>${p.weak?`<span class="chip" style="color:var(--bad)">Hexed -${p.weak}</span>`:""}`;
+  <span class="chip kin ${p.kin!=null?"":"empty"}">${p.kin!=null?E(kinN(p)):"No race"}</span><span class="chip calling ${p.calling!=null?"":"empty"}">${p.calling!=null?E(calN(p)):"No class"}</span>${p.weak?`<span class="chip" style="color:var(--bad)">Hexed -${p.weak}</span>`:""}`;
 }
 function renderCards(){
   const me=myIdx();
@@ -1641,7 +1641,7 @@ async function sellSheet(pre){
 }
 async function targetSheet(title,text,extra){
   const me=myIdx();W=S;
-  const html=`<h2>${E(title)}</h2><p>${text}</p>${extra||""}<div class="sheet-btns">${S.seats.map((p,i)=>i===me?"":`<button class="tgt" data-sv="t:${i}" style="--c:${COLORS[i%6]}"><span class="lv">${p.level}</span><span class="info"><b>${E(p.name)}</b><br><span class="sub">${E([kinN(p),calN(p)].filter(Boolean).join(" ")||"No kin or calling")} · Power ${power(p)} · ${pl(p.hand.length,"card")}</span></span></button>`).join("")}<button class="btn" data-sv="cancel">Cancel</button></div>`;W=null;
+  const html=`<h2>${E(title)}</h2><p>${text}</p>${extra||""}<div class="sheet-btns">${S.seats.map((p,i)=>i===me?"":`<button class="tgt" data-sv="t:${i}" style="--c:${COLORS[i%6]}"><span class="lv">${p.level}</span><span class="info"><b>${E(p.name)}</b><br><span class="sub">${E([kinN(p),calN(p)].filter(Boolean).join(" ")||"No race or class")} · Power ${power(p)} · ${pl(p.hand.length,"card")}</span></span></button>`).join("")}<button class="btn" data-sv="cancel">Cancel</button></div>`;W=null;
   const v=await sheet(html);return v&&v.startsWith("t:")?+v.slice(2):null;
 }
 async function helpSheet(){
@@ -1656,7 +1656,7 @@ async function helpSheet(){
 }
 function rivalSheet(i){
   W=S;const p=S.seats[i];
-  const html=`<h2 style="color:${COLORS[i%6]}">${E(p.name)}</h2><p>Level <b>${p.level}</b> · Power <b>${power(p)}</b> · ${E([kinN(p),calN(p)].filter(Boolean).join(" ")||"No kin or calling")} · ${pl(p.hand.length,"card")} in hand${p.weak?` · hexed -${p.weak}`:""}${p.bot?" · bot":""}</p>
+  const html=`<h2 style="color:${COLORS[i%6]}">${E(p.name)}</h2><p>Level <b>${p.level}</b> · Power <b>${power(p)}</b> · ${E([kinN(p),calN(p)].filter(Boolean).join(" ")||"No race or class")} · ${pl(p.hand.length,"card")} in hand${p.weak?` · hexed -${p.weak}`:""}${p.bot?" · bot":""}</p>
   <h3>Equipped</h3><div class="gridpick">${p.eq.length?p.eq.map(id=>cardHTML(cd(id),{p,loc:"view"})).join(""):"<p class='hint'>Nothing.</p>"}</div>
   <div class="sheet-btns">${MODE==="net"&&myIdx()>=0&&!p.bot&&p.uid!==MYUID?`<button class="btn" data-sv="botify">Let a bot play for ${E(p.name)}</button>`:""}<button class="btn" data-sv="x">Close</button></div>`;W=null;
   sheet(html).then(v=>{if(v==="botify")dispatch({t:"BOTIFY",s:i});});
@@ -1667,7 +1667,7 @@ function rulesSheet(){
   <p>Be the first to reach <b>level 10</b>. The winning level must come from defeating a monster.</p>
   <h3>Your turn</h3><ol><li><b>Open a door.</b> A monster means a fight. A curse hits you. Anything else goes to your hand.</li>
   <li><b>No monster?</b> Loot the room (take a face-down door card), or fight a monster from your hand.</li>
-  <li><b>Tidy up.</b> Equip gear, sell items, play your kin and calling. Then end your turn.</li>
+  <li><b>Tidy up.</b> Equip gear, sell items, play your race and class. Then end your turn.</li>
   <li><b>Charity.</b> If your hand is over the limit (5), give the extras to the lowest-level player.</li></ol>
   <h3>Fighting</h3><ul><li>Your power is your level plus your gear and bonuses. Beat the monster's level to win its levels and treasure.</li>
   <li>When you press Fight, every rival gets 25 seconds to meddle with enhancers and one-shots. If anyone does, you can respond.</li>
@@ -1677,14 +1677,14 @@ function rulesSheet(){
   <h3>Playing online</h3><ul><li>Create a game and share the 4-letter code. Friends open this same page and join with it.</li>
   <li>The game is saved as you play. Anyone can close the page and come back to the same code. If the player running the game leaves, another player's device takes over.</li>
   <li>If a friend drops out, tap their name and let a bot play for them. They take their seat back by rejoining with the same code.</li></ul>
-  <h3>Custom cards</h3><p>Use the card editor to add your own cards. Turn them on in the lobby before starting. Custom kins and callings have no automatic effect; apply their rules by agreement.</p>
+  <h3>Custom cards</h3><p>Use the card editor to add your own cards. Turn them on in the lobby before starting. Custom races and classes have no automatic effect; apply their rules by agreement.</p>
   <p class="hint" style="text-align:left">Tap any card to read it, on the table or in your hand. Glowing cards can be played right now. The 2D/3D button at the top switches the table view.</p></div><div class="sheet-btns"><button class="btn primary" data-sv="x">Got it</button></div>`);
 }
 
 /* ---- custom card editor ---- */
-const TYPES=[["monster","Monster"],["curse","Curse"],["modifier","Monster enhancer"],["kin","Kin"],["calling","Calling"],["gear","Gear"],["oneshot","One-shot"],["levelup","Go up a level"]];
+const TYPES=[["monster","Monster"],["curse","Curse"],["modifier","Monster enhancer"],["kin","Race"],["calling","Class"],["gear","Gear"],["oneshot","One-shot"],["levelup","Go up a level"]];
 const BADOPTS=[["","None"],["level","Lose levels"],["slot:head","Lose headgear"],["slot:body","Lose armor"],["slot:feet","Lose footgear"],["slot:hand","Lose a hand item"],["cards","Discard cards"],["hand","Discard whole hand"],["best","Lose most valuable item"],["death","Death"]];
-const CURSEOPTS=[["level","Lose levels"],["slot:head","Lose headgear"],["slot:body","Lose armor"],["slot:feet","Lose footgear"],["slot:hand","Lose a hand item"],["cards","Discard cards"],["kin","Lose kin"],["calling","Lose calling"],["weak","Weaker in next fight"]];
+const CURSEOPTS=[["level","Lose levels"],["slot:head","Lose headgear"],["slot:body","Lose armor"],["slot:feet","Lose footgear"],["slot:hand","Lose a hand item"],["cards","Discard cards"],["kin","Lose race"],["calling","Lose class"],["weak","Weaker in next fight"]];
 function renderEditor(){
   const sc=$("#screen");sc.className="screen";
   const shared=!!DB;
