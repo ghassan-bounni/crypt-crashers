@@ -4,6 +4,12 @@ A dungeon-crawl card game for phones. Kick open doors, fight monsters, loot gear
 
 **Play:** https://ghassan-bounni.github.io/crypt-crashers/
 
+## The 3D table
+
+The middle of the screen is a torch-lit stone table drawn with [Three.js](https://threejs.org/). Cards fly from the decks and flip over, monsters stand up when a fight starts, and a real die tumbles when someone runs away. Tap any card on the table to read it. Your hand, buttons and menus stay flat so they are easy to read and tap on a phone.
+
+The **2D** button at the top switches to the flat table (handy on older phones), and **3D** switches back. Phones without WebGL get the flat table automatically. The 3D scene only redraws while something is moving, to save battery.
+
 ## Ways to play
 
 - **Online with friends.** Tap *Create an online game* and share the 4-letter code. Friends open the same page and join with it. Add bots to fill empty seats (up to 6 players).
