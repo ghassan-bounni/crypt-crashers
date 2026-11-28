@@ -217,19 +217,9 @@ textarea{min-height:64px;resize:vertical}
 .cback{flex:0 0 auto;width:96px;height:134px;border-radius:8px;background:repeating-linear-gradient(45deg,var(--panel-2) 0 8px,var(--panel) 8px 16px);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--f-display);color:var(--dim);font-size:18px}
 .pending{opacity:.6;pointer-events:none}
 .countdown{font-variant-numeric:tabular-nums}
-.ed-list{display:flex;flex-direction:column;gap:6px}
-.ed-item{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.ed-item .info{flex:1;min-width:0}
-.ed-item .info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ed-item .sub{font-size:12.5px;color:var(--dim)}
-.ed-item button{flex:none}
-.ed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.ed-grid .wide{grid-column:1/-1}
-.ed-grid .field{max-width:none}
 .screen{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow-y:auto;padding-block:8px}
 .screen h2{font-family:var(--f-display);font-weight:400;font-size:30px;margin:0;color:var(--brass)}
 .screen p{margin:0;max-width:65ch}
-.card .cust{position:absolute;right:4px;bottom:3px;font-size:9px;font-weight:800;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.06em}
 .netbar{font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .netbar b{color:var(--brass);letter-spacing:.1em}
 </style>
@@ -473,7 +463,7 @@ const N=i=>`@${i}`;
 const rm=(a,x)=>{const i=a.indexOf(x);if(i>=0)a.splice(i,1);return i>=0;};
 function L(s){W.log.push(s);if(W.log.length>80)W.log.splice(0,W.log.length-80);}
 function newSeat(uid,name,bot){return {uid,name,bot:!!bot,level:1,kin:null,calling:null,eq:[],hand:[],weak:0,dead:false};}
-function initLobby(code,uid,name){return {v:1,code,status:"lobby",owner:uid,opts:{base:true,custom:true},seats:[newSeat(uid,name,false)],acks:{},log:[],cards:{},door:[],tre:[],doorD:[],treD:[],cur:0,turnNo:0,phase:"lobby",combat:null,reveal:null,dice:null,winner:null,bm:false};}
+function initLobby(code,uid,name){return {v:1,code,status:"lobby",owner:uid,seats:[newSeat(uid,name,false)],acks:{},log:[],cards:{},door:[],tre:[],doorD:[],treD:[],cur:0,turnNo:0,phase:"lobby",combat:null,reveal:null,dice:null,winner:null,bm:false};}
 function drawW(which){const d=which==="door"?W.door:W.tre,p=which==="door"?W.doorD:W.treD;if(!d.length&&p.length){d.push(...shuffle(p.splice(0)));L(`The ${which==="door"?"door":"treasure"} deck is reshuffled.`);}return d.length?d.pop():null;}
 function discW(id){if(id==null||!cd(id))return;(cd(id).deck==="door"?W.doorD:W.treD).push(id);}
 
@@ -745,8 +735,8 @@ function aiPickTrouble(i){
 }
 
 /* lobby & game start */
-function startGame(custom){
-  const defs=[...(W.opts.base?DEFS:[]),...(W.opts.custom?custom:[])];
+function startGame(){
+  const defs=DEFS;
   const nd=defs.filter(d=>d.deck==="door").reduce((a,d)=>a+(d.c||1),0),nt=defs.filter(d=>d.deck==="tre").reduce((a,d)=>a+(d.c||1),0);
   if(nd<12||nt<12){L(`Not enough cards to start: ${nd} door and ${nt} treasure cards. Each deck needs at least 12.`);return;}
   let id=0;W.cards={};const door=[],tre=[];
@@ -781,8 +771,7 @@ function apply(uid,a){
     if(a.t==="LEAVE"&&me>=0&&uid!==W.owner){W.seats.splice(me,1);return;}
     if(uid!==W.owner)return;
     if(a.t==="BOTS")setBots(a.n);
-    if(a.t==="OPTS")W.opts={base:!!a.base,custom:!!a.custom};
-    if(a.t==="START"&&W.seats.length>=2)startGame(Array.isArray(a.custom)?a.custom.map(normDef).filter(Boolean).slice(0,300):[]);
+    if(a.t==="START"&&W.seats.length>=2)startGame();
     return;
   }
   if(me<0)return;
@@ -844,30 +833,6 @@ function stepDelay(){
   return seat(W.cur).bot?(W.phase==="door"&&!W.bm?800:1100):null;
 }
 
-/* custom card definitions: validated into engine defs */
-const BADKINDS=["level","slot:head","slot:body","slot:feet","slot:hand","cards","hand","best","death"];
-function normBad(x){if(!x||typeof x!=="object")return null;const k=String(x.k);
-  if(k==="level")return {k,n:clampN(x.n,1,5)};if(k==="cards")return {k,n:clampN(x.n,1,6)};
-  if(k==="slot"&&["head","body","feet","hand"].includes(x.slot))return {k,slot:x.slot};
-  if(["hand","best","death"].includes(k))return {k};return null;}
-function clampN(v,a,b){v=Math.round(Number(v));return Number.isFinite(v)?Math.max(a,Math.min(b,v)):a;}
-function str(v,n){return String(v??"").replace(/[\u0000-\u001f]/g," ").trim().slice(0,n);}
-function normDef(r){
-  if(!r||typeof r!=="object")return null;
-  const type=String(r.type),n=str(r.n,40);if(!n)return null;
-  const base={type,n,c:clampN(r.c,1,4),custom:true};const text=str(r.text,220);if(text)base.text=text;
-  switch(type){
-    case "monster":{const bad=(Array.isArray(r.bad)?r.bad:[]).map(normBad).filter(Boolean).slice(0,3);return {...base,deck:"door",lv:clampN(r.lv,1,30),t:clampN(r.t,1,6),lvls:clampN(r.lvls,1,3),flee:clampN(r.flee,-3,3),bad:bad.length?bad:[{k:"level",n:1}]};}
-    case "curse":{const k=String(r.eff?.k);let eff;if(k==="slot")eff={k,slot:["head","body","feet","hand"].includes(r.eff.slot)?r.eff.slot:"head"};else if(["level","cards"].includes(k))eff={k,n:clampN(r.eff.n,1,4)};else if(k==="weak")eff={k,n:clampN(r.eff.n,1,6)};else if(["kin","calling"].includes(k))eff={k};else eff={k:"level",n:1};return {...base,deck:"door",eff};}
-    case "modifier":{const mod=clampN(r.mod,-10,15);return {...base,deck:"door",mod:mod||1,td:clampN(r.td,-2,3),text:base.text||`Play on a monster: ${mod>0?"+":""}${mod} to its level.`};}
-    case "kin":case "calling":return {...base,deck:"door",text:base.text||"No automatic effect. Apply its rules by agreement."};
-    case "gear":{const slot=["head","body","feet","hand","misc"].includes(r.slot)?r.slot:"misc";const g={...base,deck:"tre",slot,b:clampN(r.b,0,8),gold:clampN(r.gold,0,2000),hands:slot==="hand"?clampN(r.hands,1,2):0,big:!!r.big,flee:clampN(r.flee,0,3)};const rc=str(r.req,24);if(rc)g.req={calling:rc};return g;}
-    case "oneshot":{const mode=r.mode==="escape"||r.mode==="banish"?r.mode:"bonus";const o={...base,deck:"tre",b:mode==="bonus"?clampN(r.b,1,10):0,gold:clampN(r.gold,0,2000)};if(mode==="escape")o.escape=true;if(mode==="banish")o.banish=true;return o;}
-    case "levelup":return {...base,deck:"tre",gold:0};
-  }
-  return null;
-}
-
 /* ================= SYNC =================
    local: everything runs in this tab.
    net:   the game lives in games/<CODE>. One open tab holds a lease and is the host:
@@ -876,7 +841,6 @@ function normDef(r){
 let MODE=null, MYUID="local", VIEW="home", NET=null, ONLINE=null;
 let DB=null, USER=null, ROOM=null, CANWRITE=null, READY=false;
 let NAME=lsGet("cc-name")||"", JOINCODE="", SOLO_N=3;
-let CUSTOM=[], customUnsub=null, customLoaded=false;
 function lsGet(k){try{return localStorage.getItem(k);}catch{return null;}}
 function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch{}}
 const sid=u=>String(u).replace(/[^A-Za-z0-9_.~:@+-]/g,"_").slice(0,150);
@@ -897,7 +861,7 @@ async function boot(){
     P2P=true;CANWRITE=true;
     MYUID=lsGet("cc-uid")||("u"+Math.random().toString(36).slice(2,12));lsSet("cc-uid",MYUID);
   }
-  READY=true;loadCustom();
+  READY=true;
   const h=(location.hash||"").replace("#","").toUpperCase();
   if(/^[A-Z]{4}$/.test(h)&&onlineOK())return connect(h);
   renderAll();
@@ -1018,7 +982,7 @@ async function createOnline(){
 function startSolo(n,allBots){
   disconnect();MODE="local";MYUID="local";VIEW="game";
   W=initLobby("SOLO","local",NAME||"You");setBots(n);if(allBots)W.seats[0].bot=true;
-  startGame(customDefs());S=W;W=null;persist();renderAll();schedule();
+  startGame();S=W;W=null;persist();renderAll();schedule();
 }
 function resumeSolo(){try{const st=JSON.parse(lsGet("cc-solo"));if(!st)return;disconnect();MODE="local";MYUID="local";VIEW="game";S=st;renderAll();schedule();}catch{lsSet("cc-solo",null);}}
 function goHome(){disconnect();VIEW="home";renderAll();}
@@ -1100,23 +1064,6 @@ function p2pBroadcast(){
   for(const c of n.conns.values())if(c.open)try{c.send(msg);}catch{}
 }
 
-/* ---- custom cards: shared in the page's store when available, otherwise kept on this device ---- */
-function loadCustom(){
-  if(customUnsub||customLoaded&&!DB)return;
-  if(DB){customUnsub=DB.collection("cards").onSnapshot(qs=>{CUSTOM=qs.docs.map(d=>({id:d.id,def:d.data().def})).filter(x=>x.def);customLoaded=true;if(VIEW!=="game"||S?.status==="lobby")renderAll();},()=>{customLoaded=true;});}
-  else{try{CUSTOM=JSON.parse(lsGet("cc-custom")||"[]");}catch{CUSTOM=[];}customLoaded=true;}
-}
-function customDefs(){return CUSTOM.map(x=>normDef(x.def)).filter(Boolean);}
-async function saveCustom(id,def){
-  if(DB){const body={def,by:MYUID};try{id?await DB.doc("cards/"+id).set(body):await DB.collection("cards").add(body);}catch(e){toast(e?.code==="quota_exceeded"?"The card store is full. Delete some cards first.":"Couldn't save the card. You may need edit access to this page.");return false;}}
-  else{if(id){const x=CUSTOM.find(c=>c.id===id);if(x)x.def=def;}else CUSTOM.push({id:"c"+Date.now(),def});lsSet("cc-custom",JSON.stringify(CUSTOM));renderAll();}
-  return true;
-}
-async function deleteCustom(id){
-  if(DB){try{await DB.doc("cards/"+id).delete();}catch{toast("Couldn't delete the card.");}}
-  else{CUSTOM=CUSTOM.filter(c=>c.id!==id);lsSet("cc-custom",JSON.stringify(CUSTOM));renderAll();}
-}
-
 /* ================= 3D TABLE (Three.js) =================
    Draws the middle of the screen as a torch-lit stone table. Game state is unchanged:
    t3Sync() reads S and moves card meshes toward where they should be. The scene only
@@ -1170,9 +1117,8 @@ function drawFace(g,c){
   g.fillStyle=cssVar("--ink-dim");g.font="500 21px 'Alegreya Sans',sans-serif";
   y+=10;for(const l of wrapLines(g,shortText(c),W-48,Math.max(1,Math.floor((H-30-y)/24))))
     {g.fillText(l,W/2,y);y+=24;}
-  if(c.custom){g.font="800 15px 'Alegreya Sans',sans-serif";g.textAlign="right";g.fillText("CUSTOM",W-18,H-16);}
 }
-const faceKey=c=>[c.type,c.n,valLabel(c),c.custom?1:0,c.text||""].join("|");
+const faceKey=c=>[c.type,c.n,valLabel(c),c.text||""].join("|");
 function faceTex(c){
   const k=faceKey(c);let t=TEXCACHE.get(k);
   if(!t){const cv=document.createElement("canvas");cv.width=320;cv.height=448;drawFace(cv.getContext("2d"),c);
@@ -1368,7 +1314,7 @@ function cardHTML(c,{loc="",cls="",big=false,p=null}={}){
   const off=p&&c.type==="gear"&&!active(p,c);
   return `<button class="card t-${c.type} ${big?"big":""} ${off?"off":""} ${cls}" data-id="${c.id}" data-loc="${loc}" aria-label="${E(c.n)}">
   <span class="ct"><span>${typeLabel(c)}</span>${valLabel(c)?`<b>${valLabel(c)}</b>`:""}</span><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[iconKey(c)]}</svg></span>
-  <span class="cn">${E(c.n)}</span>${c.custom?`<span class="cust">custom</span>`:""}</button>`;
+  <span class="cn">${E(c.n)}</span></button>`;
 }
 function renderAll(){
   const inGame=VIEW==="game"&&S&&S.status==="play";
@@ -1377,7 +1323,6 @@ function renderAll(){
   try{
     if(inGame)renderGame();
     else if(VIEW==="home")renderHome();
-    else if(VIEW==="editor")renderEditor();
     else renderLobby();
     renderHeader();
   }finally{W=null;}
@@ -1412,7 +1357,7 @@ function renderHome(){
   <div class="or">or play solo</div>
   <div class="opts" role="group" aria-label="Number of bot rivals">${[1,2,3,4,5].map(n=>`<button class="btn ${SOLO_N===n?"on":""}" data-act="solon" data-n="${n}" aria-pressed="${SOLO_N===n}">${n}</button>`).join("")}</div>
   <div class="row"><button class="btn" data-act="solo">Play vs ${pl(SOLO_N,"bot")}</button>${solo?`<button class="btn" data-act="resume">Continue solo</button>`:""}</div>
-  <div class="row"><button class="btn" data-act="editor">Custom cards (${CUSTOM.length})</button><button class="btn" data-act="rules">How to play</button></div>`;
+  <div class="row"><button class="btn" data-act="rules">How to play</button></div>`;
 }
 
 /* ---- lobby ---- */
@@ -1427,8 +1372,6 @@ function renderLobby(){
   <p class="note">${P2P?"They open this same page and enter the code. Keep this page open while you play: your device runs the game.":"They open this same page, sign in and enter the code. They need edit access to the page, which you give from the page's Share menu."}</p>
   <div class="seats">${S.seats.map((s,i)=>`<div class="seat" style="--c:${COLORS[i%6]}"><span class="sw"></span><span class="nm">${E(s.name)}${i===me?" (you)":""}${!s.bot&&ONLINE?`<span class="dot ${ONLINE.has(s.uid)?"":"off"}" title="${ONLINE.has(s.uid)?"Online":"Away"}"></span>`:""}</span><span class="tag">${s.bot?"Bot":s.uid===S.owner?"Host":"Player"}</span></div>`).join("")}</div>
   ${owner?`<p class="flabel">Bots</p><div class="stepper"><button data-act="bots" data-d="-1" aria-label="Fewer bots" ${bots?"":"disabled"}>−</button><span>${bots}</span><button data-act="bots" data-d="1" aria-label="More bots" ${S.seats.length>=6?"disabled":""}>+</button></div>
-  <div class="toggles"><label><input type="checkbox" id="opt-base" ${S.opts.base?"checked":""}><span>Base set<br><span class="sub">${DEFS.reduce((a,d)=>a+(d.c||1),0)} built-in cards</span></span></label>
-  <label><input type="checkbox" id="opt-custom" ${S.opts.custom?"checked":""}><span>Custom cards<br><span class="sub">${customDefs().reduce((a,d)=>a+(d.c||1),0)} cards from the card editor</span></span></label></div>
   <button class="btn primary" data-act="start" style="flex:none;width:100%;max-width:380px" ${S.seats.length<2||isPending()?"disabled":""}>${S.seats.length<2?"Need at least 2 players":`Start with ${pl(S.seats.length,"player")}`}</button>`
   :me<0?`<p class="note">Joining…</p>`:`<p class="note">Waiting for ${E(ownerName)} to start the game.</p>`}
   ${S.log.length?`<div class="log" style="max-width:380px;width:100%">${S.log.slice(-3).map(fmt).map(h=>`<div>${h}</div>`).join("")}</div>`:""}
@@ -1679,76 +1622,8 @@ function rulesSheet(){
   <h3>Playing online</h3><ul><li>Create a game and share the 4-letter code. Friends open this same page and join with it.</li>
   <li>The game is saved as you play. Anyone can close the page and come back to the same code. If the player running the game leaves, another player's device takes over.</li>
   <li>If a friend drops out, tap their name and let a bot play for them. They take their seat back by rejoining with the same code.</li></ul>
-  <h3>Custom cards</h3><p>Use the card editor to add your own cards. Turn them on in the lobby before starting. Custom races and classes have no automatic effect; apply their rules by agreement.</p>
   <p class="hint" style="text-align:left">Tap any card to read it, on the table or in your hand. Glowing cards can be played right now. The 2D/3D button at the top switches the table view.</p></div><div class="sheet-btns"><button class="btn primary" data-sv="x">Got it</button></div>`);
 }
-
-/* ---- custom card editor ---- */
-const TYPES=[["monster","Monster"],["curse","Curse"],["modifier","Monster enhancer"],["kin","Race"],["calling","Class"],["gear","Gear"],["oneshot","One-shot"],["levelup","Go up a level"]];
-const BADOPTS=[["","None"],["level","Lose levels"],["slot:head","Lose headgear"],["slot:body","Lose armor"],["slot:feet","Lose footgear"],["slot:hand","Lose a hand item"],["cards","Discard cards"],["hand","Discard whole hand"],["best","Lose most valuable item"],["death","Death"]];
-const CURSEOPTS=[["level","Lose levels"],["slot:head","Lose headgear"],["slot:body","Lose armor"],["slot:feet","Lose footgear"],["slot:hand","Lose a hand item"],["cards","Discard cards"],["kin","Lose race"],["calling","Lose class"],["weak","Weaker in next fight"]];
-function renderEditor(){
-  const sc=$("#screen");sc.className="screen";
-  const shared=!!DB;
-  sc.innerHTML=`<h2>Custom cards</h2>
-  <p>Add cards to play with alongside, or instead of, the base set. ${shared?"Cards saved here are shared with everyone who can open this page.":"Cards are saved on this device only."}</p>
-  ${shared&&CANWRITE===false?`<p class="note warn" style="text-align:left">You need edit access to this page to add cards.</p>`:""}
-  <div class="row" style="max-width:none"><button class="btn primary" data-act="newcard" ${shared&&CANWRITE===false?"disabled":""}>Add a card</button><button class="btn" data-act="home">Done</button></div>
-  ${!customLoaded?`<p class="hint">Loading cards…</p>`:CUSTOM.length?`<div class="ed-list">${CUSTOM.map(x=>{const d=normDef(x.def);if(!d)return "";return `<div class="ed-item">${cardHTML({...d,id:0})}<div class="info"><b>${E(d.n)}</b><span class="sub">${typeLabel(d)}${d.c>1?` · ${d.c} copies`:""}</span></div><button class="iconbtn" data-act="editcard" data-cid="${E(x.id)}">Edit</button></div>`;}).join("")}</div>`
-  :`<p class="hint" style="text-align:left">No custom cards yet. Tap “Add a card” to make your first one.</p>`}`;
-}
-function badSel(name,cur,opts){return `<select id="${name}">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?"selected":""}>${l}</option>`).join("")}</select>`;}
-function badKey(b){return b?(b.k==="slot"?"slot:"+b.slot:b.k):"";}
-function fieldsFor(d){
-  const num=(id,label,v,min,max)=>`<div class="field"><label for="${id}">${label}</label><input type="number" id="${id}" value="${v}" min="${min}" max="${max}" inputmode="numeric"></div>`;
-  const callings=[...new Set(["Paladin","Bard","Scavenger","Necromancer",...CUSTOM.map(x=>x.def).filter(x=>x&&x.type==="calling").map(x=>str(x.n,24))])];
-  switch(d.type){
-    case "monster":{const b=d.bad||[];return num("f-lv","Level",d.lv??3,1,30)+num("f-t","Treasures",d.t??1,1,6)+num("f-lvls","Levels gained",d.lvls??1,1,3)+num("f-flee","Flee modifier",d.flee??0,-3,3)
-      +`<div class="field"><label for="f-b1">Bad Stuff</label>${badSel("f-b1",badKey(b[0])||"level",BADOPTS.slice(1))}</div>`+num("f-b1n","Amount (levels/cards)",b[0]?.n??1,1,6)
-      +`<div class="field"><label for="f-b2">Also</label>${badSel("f-b2",badKey(b[1]),BADOPTS)}</div>`+num("f-b2n","Amount",b[1]?.n??1,1,6);}
-    case "curse":return `<div class="field"><label for="f-e">Effect</label>${badSel("f-e",badKey(d.eff)||"level",CURSEOPTS)}</div>`+num("f-en","Amount",d.eff?.n??1,1,6);
-    case "modifier":return num("f-mod","Level change (negative to weaken)",d.mod??5,-10,15)+num("f-td","Treasure change",d.td??1,-2,3);
-    case "gear":return `<div class="field"><label for="f-slot">Slot</label>${badSel("f-slot",d.slot||"hand",[["head","Headgear"],["body","Armor"],["feet","Footgear"],["hand","Hand item"],["misc","Trinket (no slot)"]])}</div>`
-      +num("f-hands","Hands (for hand items)",d.hands||1,1,2)+num("f-b","Combat bonus",d.b??1,0,8)+num("f-gold","Gold value",d.gold??200,0,2000)+num("f-fl","Flee bonus",d.flee??0,0,3)
-      +`<div class="field"><label for="f-req">Only usable by</label>${badSel("f-req",d.req?.calling||"",[["","Anyone"],...callings.map(c=>[c,c])])}</div>`
-      +`<label class="field" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-big" ${d.big?"checked":""} style="width:20px;height:20px;accent-color:var(--brass)"> Big item</label>`;
-    case "oneshot":return `<div class="field"><label for="f-mode">Effect</label>${badSel("f-mode",d.escape?"escape":d.banish?"banish":"bonus",[["bonus","Bonus to either side"],["escape","Escape automatically"],["banish","Banish the monster"]])}</div>`+num("f-b","Bonus",d.b||3,1,10)+num("f-gold","Gold value",d.gold??200,0,2000);
-    default:return "";
-  }
-}
-function readBad(sel,n){const v=$(sel)?.value;if(!v)return null;if(v.startsWith("slot:"))return {k:"slot",slot:v.slice(5)};return {k:v,n:+$(n).value};}
-function readForm(type){
-  const v=id=>$(id)?.value,num=id=>+v(id);
-  const d={type,n:str(v("#f-n"),40).replace(/@/g,""),text:v("#f-text"),c:num("#f-c")};
-  if(type==="monster")Object.assign(d,{lv:num("#f-lv"),t:num("#f-t"),lvls:num("#f-lvls"),flee:num("#f-flee"),bad:[readBad("#f-b1","#f-b1n"),readBad("#f-b2","#f-b2n")].filter(Boolean)});
-  if(type==="curse"){const e=readBad("#f-e","#f-en");d.eff=e;}
-  if(type==="modifier")Object.assign(d,{mod:num("#f-mod"),td:num("#f-td")});
-  if(type==="gear")Object.assign(d,{slot:v("#f-slot"),hands:num("#f-hands"),b:num("#f-b"),gold:num("#f-gold"),flee:num("#f-fl"),req:v("#f-req"),big:$("#f-big")?.checked});
-  if(type==="oneshot")Object.assign(d,{mode:v("#f-mode"),b:num("#f-b"),gold:num("#f-gold")});
-  return d;
-}
-async function cardForm(id){
-  const ex=id?CUSTOM.find(x=>x.id===id):null;let d=ex?{...ex.def}:{type:"monster",c:1};
-  const body=()=>`<h2>${ex?"Edit card":"New card"}</h2>
-  <div class="ed-grid"><div class="field wide"><label for="f-type">Card type</label>${badSel("f-type",d.type,TYPES)}</div>
-  <div class="field wide"><label for="f-n">Name</label><input type="text" id="f-n" maxlength="40" value="${E(d.n||"")}" placeholder="Card name"></div>
-  ${fieldsFor(d)}
-  <div class="field"><label for="f-c">Copies in the deck</label><input type="number" id="f-c" value="${d.c||1}" min="1" max="4" inputmode="numeric"></div>
-  <div class="field wide"><label for="f-text">Rules text${d.type==="kin"||d.type==="calling"?" (applied by agreement)":" (optional)"}</label><textarea id="f-text" maxlength="220">${E(d.text||"")}</textarea></div></div>
-  <p class="note warn" id="f-err" hidden style="text-align:left">Give the card a name.</p>
-  <div class="sheet-btns"><button class="btn primary" data-sv="save">Save card</button>${ex?`<button class="btn danger" data-sv="del">Delete card</button>`:""}<button class="btn" data-sv="cancel">Cancel</button></div>`;
-  const v=await sheet(body(),{modal:true,onClick:(v,host)=>{
-    if(v==="save"&&!str($("#f-n").value,40)){$("#f-err").hidden=false;return true;}
-    if(v==="del"&&!host.dataset.confirm){host.dataset.confirm="1";const b=host.querySelector('[data-sv="del"]');b.textContent="Tap again to delete";return true;}
-  }});
-  if(v==="save"){const raw=readForm($("#f-type")?.value||d.type);if(normDef(raw))await saveCustom(ex?.id,raw);}
-  if(v==="del"&&ex)await deleteCustom(ex.id);
-}
-document.addEventListener("change",e=>{
-  if(e.target.id==="f-type"&&SH){const host=$("#sheetbody");const keep={n:$("#f-n").value,text:$("#f-text").value,c:+$("#f-c").value};const grid=host.querySelector(".ed-grid");
-    const d={type:e.target.value,...keep};grid.innerHTML=`<div class="field wide"><label for="f-type">Card type</label>${badSel("f-type",d.type,TYPES)}</div><div class="field wide"><label for="f-n">Name</label><input type="text" id="f-n" maxlength="40" value="${E(d.n)}"></div>${fieldsFor(d)}<div class="field"><label for="f-c">Copies in the deck</label><input type="number" id="f-c" value="${d.c||1}" min="1" max="4"></div><div class="field wide"><label for="f-text">Rules text</label><textarea id="f-text" maxlength="220">${E(d.text)}</textarea></div>`;}
-  if(e.target.id==="opt-base"||e.target.id==="opt-custom")dispatch({t:"OPTS",base:$("#opt-base").checked,custom:$("#opt-custom").checked});
-});
 document.addEventListener("input",e=>{
   if(e.target.id==="nick"){NAME=e.target.value.slice(0,18);lsSet("cc-name",NAME);}
   if(e.target.id==="joincode"){JOINCODE=e.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4);e.target.value=JOINCODE;}
@@ -1772,15 +1647,12 @@ document.addEventListener("click",async e=>{
     case "solo":return startSolo(SOLO_N);
     case "resume":return resumeSolo();
     case "again":{const n=S.seats.length-1;lsSet("cc-solo",null);return startSolo(n);}
-    case "editor":VIEW="editor";loadCustom();return renderAll();
-    case "newcard":return cardForm(null);
-    case "editcard":return cardForm(b.dataset.cid);
     case "create":return createOnline();
     case "join":if(JOINCODE.length===4)return connect(JOINCODE);return toast("Enter the 4-letter game code.");
     case "rejoin":return connect(b.dataset.code);
     case "leave":if(S&&S.owner!==MYUID&&myIdx()>=0)dispatch({t:"LEAVE"});return goHome();
     case "bots":return dispatch({t:"BOTS",n:S.seats.filter(s=>s.bot).length+(+b.dataset.d)});
-    case "start":return dispatch({t:"START",custom:S.opts.custom?CUSTOM.map(x=>x.def):[]});
+    case "start":return dispatch({t:"START"});
     case "tolobby":return dispatch({t:"LOBBY"});
     case "open":return dispatch({t:"OPEN"});
     case "loot":return dispatch({t:"LOOT"});
