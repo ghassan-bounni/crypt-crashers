@@ -292,12 +292,28 @@ mon("Ninefold Hydra",16,4,[{k:"death"}],{lvls:2,flavor:"Nine heads, one shared g
 mon("Abyssal Dentist",18,5,[{k:"death"}],{lvls:2,ignoreBelow:5,text:"Will not pursue anyone of level 5 or lower."});
 mon("Kraken of the Moat",20,5,[{k:"death"}],{lvls:2,ignoreBelow:5,vs:{Ghost:-5},text:"-5 against Ghosts. It can't see you. Will not pursue anyone of level 5 or lower."});
 
+// More monsters
+mon("Haunted Teapot",1,1,[{k:"slot",slot:"head"}],{c:2,flavor:"Steeped in malice since 1312."});
+mon("Bitey Doormat",2,1,[{k:"slot",slot:"feet"}],{c:2,flavor:"It says WELCOME. It does not mean it."});
+mon("Quarrelsome Scarecrow",3,1,[{k:"cards",n:2}],{flavor:"Will argue with anyone about anything."});
+mon("Velvet Wolf",5,2,[{k:"level",n:1}],{vs:{Pixie:3},text:"+3 against Pixies. Soft paws, sharp teeth."});
+mon("Mirror Knight",7,2,[{k:"best"}],{vs:{Duelist:3},text:"+3 against Duelists. It copies every move."});
+mon("Chandelier Spider",9,2,[{k:"level",n:2}],{flee:-1,text:"-1 to Flee. It drops from above."});
+mon("Bog Behemoth",11,3,[{k:"level",n:2},{k:"hand"}],{vs:{Trollblood:3},text:"+3 against Trollbloods. It finds them delicious."});
+mon("Sunken Bell Golem",13,3,[{k:"level",n:3}],{ignoreBelow:3,text:"Will not pursue anyone of level 3 or lower."});
+mon("Thousand-Year Toad",15,4,[{k:"death"}],{lvls:2,ignoreBelow:4,text:"Will not pursue anyone of level 4 or lower."});
+
 // Monster modifiers
 mod("Furious",5,1,{c:2,text:"Play on a monster: +5 to its level and +1 treasure."});
-mod("Ancient",10,2,{text:"Play on a monster: +10 to its level and +2 treasures."});
+mod("Primordial",10,2,{text:"Play on a monster: +10 to its level and +2 treasures."});
 mod("Hangry",3,1,{c:2,text:"Play on a monster: +3 to its level and +1 treasure."});
 mod("Sleepy",-5,-1,{c:2,text:"Play on a monster: -5 to its level and -1 treasure (minimum 1 level)."});
 mod("Pocket-Sized",-3,-1,{text:"Play on a monster: -3 to its level and -1 treasure (minimum 1 level)."});
+mod("Venomous",4,1,{c:2,text:"Play on a monster: +4 to its level and +1 treasure."});
+mod("Armored",6,1,{text:"Play on a monster: +6 to its level and +1 treasure."});
+mod("Shadow-Wreathed",8,2,{text:"Play on a monster: +8 to its level and +2 treasures."});
+mod("Confused",-4,-1,{text:"Play on a monster: -4 to its level and -1 treasure (minimum 1 level)."});
+mod("Lovesick",-6,-1,{text:"Play on a monster: -6 to its level and -1 treasure (minimum 1 level). It only has eyes for someone else."});
 
 // Curses
 curse("Itchy Helm",{k:"slot",slot:"head"});
@@ -309,6 +325,12 @@ curse("Identity Crisis",{k:"kin"});
 curse("Career Crisis",{k:"calling"});
 curse("Pickpocketed",{k:"cards",n:2});
 curse("Hex of Wobbly Knees",{k:"weak",n:3},{c:2});
+curse("Wither",{k:"level",n:2},{flavor:"You feel older. And shorter."});
+curse("Taxman's Hex",{k:"best"});
+curse("Forgetful Fog",{k:"hand"});
+curse("Hex of Jelly Arms",{k:"weak",n:5});
+curse("Rotten Floorboards",{k:"big"});
+curse("Leaden Shoes",{k:"slow",n:2});
 
 // Races and classes
 ident("kin","Goblin","Your hand limit is 7 instead of 5. Items you sell are worth +100 gold each.");
@@ -319,6 +341,17 @@ ident("calling","Paladin","You win ties in combat.");
 ident("calling","Bard","One-shot items you play on your own side give double their bonus.");
 ident("calling","Scavenger","Draw 1 extra treasure every time you defeat a monster.");
 ident("calling","Necromancer","When a monster catches you, you may discard 2 cards to ignore its Bad Stuff.");
+
+ident("kin","Trollblood","+1 in combat. When Bad Stuff takes your levels, you lose 1 fewer.",{c:1});
+ident("kin","Pixie","+2 to Flee. You can't use Big items.",{c:1});
+ident("kin","Stonefolk","Curses can't take your items or cards.",{c:1});
+ident("kin","Ratling","When you open a door with no monster behind it, take an extra door card into your hand.",{c:1});
+ident("kin","Mothkin","+3 in combat against monsters of level 10 or higher.",{c:1});
+ident("calling","Duelist","+2 in combat when you fight without a helper.",{c:1});
+ident("calling","Alchemist","Your one-shot items sell for double gold.",{c:1});
+ident("calling","Beastmaster","Monsters of level 6 or lower are -3 against you.",{c:1});
+ident("calling","Oracle","When you run away, roll twice and keep the better roll.",{c:1});
+ident("calling","Hexblade","When you curse someone, they also discard a random card.",{c:1});
 
 // Gear
 gear("Saucepan Helmet","head",1,200,{c:2,flavor:"Still has bits of porridge in it."});
@@ -346,6 +379,22 @@ gear("Greataxe of Overcompensation","hand",4,600,{hands:2,big:true});
 gear("Lucky Pebble","misc",1,100,{c:2});
 gear("Necklace of Many Teeth","misc",2,400,{flavor:"Not all of them are animal teeth."});
 gear("Cape of Dramatic Flourish","misc",2,300,{req:{calling:"Bard"}});
+gear("Bucket of Clarity","head",1,300,{bf:{Oracle:3},text:"+3 instead if you are an Oracle."});
+gear("Antlered Circlet","head",2,500);
+gear("Hood of Shadows","head",1,400,{flee:1,text:"+1 to Flee."});
+gear("Mossy Cloak","body",1,300,{flee:1,text:"+1 to Flee."});
+gear("Chainmail Onesie","body",2,400,{flavor:"Surprisingly breathable."});
+gear("Troll-Leather Jerkin","body",3,600,{req:{kin:"Trollblood"}});
+gear("Boots of Stomping","feet",2,400);
+gear("Frog-Leg Galoshes","feet",0,500,{flee:3,text:"+3 to Flee."});
+gear("Rapier of Rudeness","hand",3,500,{req:{calling:"Duelist"}});
+gear("Whip of Taming","hand",2,400,{bf:{Beastmaster:4},text:"+4 instead if you are a Beastmaster."});
+gear("Tower Shield","hand",3,500,{big:true});
+gear("Halberd of Hesitation","hand",3,400,{hands:2});
+gear("Pocket Sand Launcher","hand",1,200,{flee:1,text:"+1 to Flee."});
+gear("Four-Leaf Pretzel","misc",1,200,{flee:1,text:"+1 to Flee."});
+gear("Alchemist's Bandolier","misc",2,300,{req:{calling:"Alchemist"}});
+gear("Grumpy Familiar","misc",2,500,{flavor:"It hisses at monsters. And at you."});
 
 // One-shots
 shot("Sneezing Powder",2,100,{c:2});
@@ -398,7 +447,11 @@ function badText(list){
 function curseText(e){
   switch(e.k){
     case "slot":return e.slot==="hand"?"The victim loses one item from their hands.":`The victim loses their ${SLOTWORD[e.slot]}.`;
-    case "level":return "The victim loses a level.";
+    case "level":return `The victim loses ${pl(e.n||1,"level")}.`;
+    case "best":return "The victim loses their most valuable equipped item.";
+    case "hand":return "The victim discards their whole hand.";
+    case "big":return "The victim loses their Big item.";
+    case "slow":return `The victim is at -${e.n} to Flee until their next fight ends.`;
     case "kin":return "The victim loses their race.";
     case "calling":return "The victim loses their class.";
     case "cards":return `The victim discards ${e.n} random cards.`;
@@ -462,7 +515,7 @@ const seat=i=>W.seats[i];
 const N=i=>`@${i}`;
 const rm=(a,x)=>{const i=a.indexOf(x);if(i>=0)a.splice(i,1);return i>=0;};
 function L(s){W.log.push(s);if(W.log.length>80)W.log.splice(0,W.log.length-80);}
-function newSeat(uid,name,bot){return {uid,name,bot:!!bot,level:1,kin:null,calling:null,eq:[],hand:[],weak:0,dead:false};}
+function newSeat(uid,name,bot){return {uid,name,bot:!!bot,level:1,kin:null,calling:null,eq:[],hand:[],weak:0,slow:0,dead:false};}
 function initLobby(code,uid,name){return {v:1,code,status:"lobby",owner:uid,seats:[newSeat(uid,name,false)],acks:{},log:[],cards:{},door:[],tre:[],doorD:[],treD:[],cur:0,turnNo:0,phase:"lobby",combat:null,reveal:null,dice:null,winner:null,bm:false};}
 function drawW(which){const d=which==="door"?W.door:W.tre,p=which==="door"?W.doorD:W.treD;if(!d.length&&p.length){d.push(...shuffle(p.splice(0)));L(`The ${which==="door"?"door":"treasure"} deck is reshuffled.`);}return d.length?d.pop():null;}
 function discW(id){if(id==null||!cd(id))return;(cd(id).deck==="door"?W.doorD:W.treD).push(id);}
@@ -470,18 +523,20 @@ function discW(id){if(id==null||!cd(id))return;(cd(id).deck==="door"?W.doorD:W.t
 /* rules math (works on W) */
 const kinN=p=>p.kin!=null?cd(p.kin).n:null;
 const calN=p=>p.calling!=null?cd(p.calling).n:null;
-function active(p,c){const r=c.req;if(!r)return true;if(r.calling&&calN(p)!==r.calling)return false;if(r.notKin&&kinN(p)===r.notKin)return false;return true;}
+function active(p,c){if(c.big&&kinN(p)==="Pixie")return false;const r=c.req;if(!r)return true;if(r.kin&&kinN(p)!==r.kin)return false;if(r.calling&&calN(p)!==r.calling)return false;if(r.notKin&&kinN(p)===r.notKin)return false;return true;}
 function gearBonus(p,c){if(!active(p,c))return 0;const cl=calN(p);if(c.bf&&cl&&c.bf[cl]!=null)return c.bf[cl];return c.b||0;}
 function gearTotal(p){return p.eq.reduce((a,id)=>a+gearBonus(p,cd(id)),0);}
-function kinBonus(p){return kinN(p)==="Lizardfolk"&&!p.eq.some(id=>cd(id).slot==="body")?2:0;}
+function kinBonus(p){const k=kinN(p);return k==="Lizardfolk"&&!p.eq.some(id=>cd(id).slot==="body")?2:k==="Trollblood"?1:0;}
 function power(p){return p.level+gearTotal(p)+kinBonus(p)-p.weak;}
-function fleeBonus(p){return p.eq.reduce((a,id)=>{const c=cd(id);return a+(active(p,c)?(c.flee||0):0);},0);}
+function fleeBonus(p){return p.eq.reduce((a,id)=>{const c=cd(id);return a+(active(p,c)?(c.flee||0):0);},0)+(kinN(p)==="Pixie"?2:0)-(p.slow||0);}
 function handLimit(p){return kinN(p)==="Goblin"?7:5;}
-function sellVal(p,c){return c.gold?(c.gold+(kinN(p)==="Goblin"?100:0)):0;}
+function sellVal(p,c){return c.gold?(c.gold*(c.type==="oneshot"&&calN(p)==="Alchemist"?2:1)+(kinN(p)==="Goblin"?100:0)):0;}
 function canEquip(p,c){
   if(c.type!=="gear")return "That isn't equipment.";
   if(c.req?.calling&&calN(p)!==c.req.calling)return `Only a ${c.req.calling} can use this.`;
   if(c.req?.notKin&&kinN(p)===c.req.notKin)return `${c.req.notKin}s can't use this.`;
+  if(c.req?.kin&&kinN(p)!==c.req.kin)return `Only a ${c.req.kin} can use this.`;
+  if(c.big&&kinN(p)==="Pixie")return "Pixies can't use Big items.";
   return null;
 }
 function equip(p,id){
@@ -518,7 +573,7 @@ function applyBad(i,list,mname){
   const p=seat(i),m=[];
   for(const b of list){
     if(b.k==="slot"){const l=loseSlot(p,b.slot);m.push(l?`loses the ${E(l.n)}`:`has no ${SLOT[b.slot].toLowerCase()} to lose`);}
-    else if(b.k==="level"){const d=loseLevels(p,b.n);m.push(d?`loses ${pl(d,"level")}`:"can't drop below level 1");}
+    else if(b.k==="level"){const tb=kinN(p)==="Trollblood",n=Math.max(0,b.n-(tb?1:0));const d=loseLevels(p,n);m.push(d?`loses ${pl(d,"level")}${tb?" (regenerated 1)":""}`:tb&&!n?"regenerates the lost level":"can't drop below level 1");}
     else if(b.k==="cards")m.push(`discards ${pl(loseRandom(p,b.n),"card")}`);
     else if(b.k==="hand"){const n=p.hand.length;p.hand.forEach(discW);p.hand=[];m.push(`discards their whole hand (${n})`);}
     else if(b.k==="best"){if(p.eq.length){const l=p.eq.slice().sort((a,b)=>(cd(b).gold||0)-(cd(a).gold||0))[0];rm(p.eq,l);discW(l);m.push(`loses the ${E(cd(l).n)}`);}else m.push("has nothing worth taking");}
@@ -527,23 +582,30 @@ function applyBad(i,list,mname){
   if(m.length)L(`Bad Stuff from the ${E(mname)}: ${N(i)} ${m.join(", ")}.`);
   else L(`The ${E(mname)} catches ${N(i)}, but nothing else happens.`);
 }
-function curseUseful(t,c){const e=c.eff;if(e.k==="slot")return t.eq.some(x=>cd(x).slot===e.slot);if(e.k==="level")return t.level>1;if(e.k==="kin")return t.kin!=null;if(e.k==="calling")return t.calling!=null;if(e.k==="cards")return t.hand.length>0;return t.weak===0;}
+function curseUseful(t,c){const e=c.eff;if(kinN(t)==="Stonefolk"&&["slot","cards","best","hand","big"].includes(e.k))return false;if(e.k==="best")return t.eq.length>0;if(e.k==="hand")return t.hand.length>1;if(e.k==="big")return t.eq.some(x=>cd(x).big);if(e.k==="slow")return !t.slow;if(e.k==="slot")return t.eq.some(x=>cd(x).slot===e.slot);if(e.k==="level")return t.level>1;if(e.k==="kin")return t.kin!=null;if(e.k==="calling")return t.calling!=null;if(e.k==="cards")return t.hand.length>0;return t.weak===0;}
 function applyCurse(ti,id,by){
   const t=seat(ti),c=cd(id),e=c.eff;let r="";
-  if(e.k==="slot"){const l=loseSlot(t,e.slot);r=l?`loses the ${E(l.n)}`:"has nothing there to lose";}
-  else if(e.k==="level")r=loseLevels(t,e.n||1)?"loses a level":"is already level 1";
+  if(kinN(t)==="Stonefolk"&&["slot","cards","best","hand","big"].includes(e.k))r="is Stonefolk and shrugs it off";
+  else if(e.k==="best"){if(t.eq.length){const l=t.eq.slice().sort((a,b)=>(cd(b).gold||0)-(cd(a).gold||0))[0];rm(t.eq,l);discW(l);r=`loses the ${E(cd(l).n)}`;}else r="has nothing worth taking";}
+  else if(e.k==="hand"){const n=t.hand.length;t.hand.forEach(discW);t.hand=[];r=`discards their whole hand (${n})`;}
+  else if(e.k==="big"){const l=t.eq.find(x=>cd(x).big);if(l!=null){rm(t.eq,l);discW(l);r=`loses the ${E(cd(l).n)}`;}else r="has no Big item to lose";}
+  else if(e.k==="slow"){t.slow=e.n||2;r=`is at -${t.slow} to Flee until their next fight ends`;}
+  else if(e.k==="slot"){const l=loseSlot(t,e.slot);r=l?`loses the ${E(l.n)}`:"has nothing there to lose";}
+  else if(e.k==="level"){const d=loseLevels(t,e.n||1);r=d?`loses ${pl(d,"level")}`:"is already level 1";}
   else if(e.k==="kin"){if(t.kin!=null){r=`stops being a ${E(cd(t.kin).n)}`;discW(t.kin);t.kin=null;}else r="has no race to lose";}
   else if(e.k==="calling"){if(t.calling!=null){r=`stops being a ${E(cd(t.calling).n)}`;discW(t.calling);t.calling=null;}else r="has no class to lose";}
   else if(e.k==="cards")r=`discards ${pl(loseRandom(t,e.n||1),"card")}`;
   else if(e.k==="weak"){t.weak=e.n||3;r=`fights at -${t.weak} next time`;}
   L(`${by!=null?`${N(by)} curses ${N(ti)} with`:`${N(ti)} walks into`} <b>${E(c.n)}</b>: ${N(ti)} ${r}.`);
+  if(by!=null&&calN(seat(by))==="Hexblade"&&t.hand.length&&kinN(t)!=="Stonefolk"){loseRandom(t,1);L(`${N(by)}'s hex bites deeper: ${N(ti)} discards a random card.`);}
   discW(id);
 }
 
 /* combat */
-function vsBonus(c,K){if(!c.vs)return 0;const p=seat(K.hero),k=kinN(p),cl=calN(p);let s=0;if(k&&c.vs[k])s+=c.vs[k];if(cl&&c.vs[cl])s+=c.vs[cl];return s;}
+function vsBonus(c,K){const p=seat(K.hero),k=kinN(p),cl=calN(p);let s=0;if(c.vs){if(k&&c.vs[k])s+=c.vs[k];if(cl&&c.vs[cl])s+=c.vs[cl];}if(cl==="Beastmaster"&&c.lv<=6)s-=3;return s;}
 function monLevel(m,K){const c=cd(m.id);return Math.max(1,c.lv+m.mod+vsBonus(c,K));}
-function heroSide(K){return power(seat(K.hero))+(K.helper!=null?power(seat(K.helper)):0)+K.heroMod;}
+function heroExtra(K){const h=seat(K.hero);let s=0;if(calN(h)==="Duelist"&&K.helper==null)s+=2;if(kinN(h)==="Mothkin"&&K.ms.some(m=>cd(m.id).lv>=10))s+=3;return s;}
+function heroSide(K){return power(seat(K.hero))+(K.helper!=null?power(seat(K.helper)):0)+K.heroMod+heroExtra(K);}
 function monSide(K){return K.ms.reduce((a,m)=>a+monLevel(m,K),0);}
 function paladin(K){return calN(seat(K.hero))==="Paladin";}
 function heroWins(K){const h=heroSide(K),m=monSide(K);return paladin(K)?h>=m:h>m;}
@@ -559,7 +621,7 @@ function startCombat(h,id){
 }
 function endCombat(){
   const K=W.combat;if(!K)return;
-  seat(K.hero).weak=0;K.used.forEach(discW);K.ms.forEach(m=>discW(m.id));
+  seat(K.hero).weak=0;seat(K.hero).slow=0;K.used.forEach(discW);K.ms.forEach(m=>discW(m.id));
   W.combat=null;W.dice=null;if(W.phase!=="over")W.phase="free";
 }
 function combatPlay(i,id,side){
@@ -617,7 +679,8 @@ function fleeStep(){
   const [mi,f]=K.queue[K.qi],m=K.ms[mi],c=cd(m.id),p=seat(f);
   if(p.dead){K.qi++;return fleeStep();}
   if((c.ignoreKin&&kinN(p)===c.ignoreKin)||(c.ignoreBelow&&p.level<=c.ignoreBelow)){L(`The ${E(c.n)} doesn't bother chasing ${N(f)}.`);K.qi++;W.dice=null;return;}
-  const need=kinN(p)==="Ghost"?3:5,mod=fleeBonus(p)+(c.flee||0),val=1+rnd(6),ok=val+mod>=need;
+  const need=kinN(p)==="Ghost"?3:5,mod=fleeBonus(p)+(c.flee||0),oracle=calN(p)==="Oracle",r1=1+rnd(6),r2=oracle?1+rnd(6):0,val=Math.max(r1,r2),ok=val+mod>=need;
+  if(oracle)L(`${N(f)} foresees two rolls (${r1} and ${r2}) and keeps the ${val}.`);
   W.dice={id:Math.random(),seat:f,mon:c.n,val,need,mod,ok};
   if(ok){L(`${N(f)} rolls ${val} and gets away from the ${E(c.n)}.`);K.qi++;return;}
   L(`${N(f)} rolls ${val}. The ${E(c.n)} catches them!`);
@@ -641,8 +704,9 @@ function doOpen(){
   if(id==null){L("The dungeon has run out of doors.");W.phase="over";W.winner=W.seats.map((s,i)=>i).sort((a,b)=>seat(b).level-seat(a).level)[0];return;}
   const c=cd(id);W.reveal={kind:"door",ids:[id],owner:W.cur};
   if(c.type==="monster")return startCombat(W.cur,id);
-  if(c.type==="curse"){applyCurse(W.cur,id,null);W.phase="post";return;}
+  if(c.type==="curse"){applyCurse(W.cur,id,null);W.phase="post";if(kinN(seat(W.cur))==="Ratling"){const x=drawW("door");if(x!=null){seat(W.cur).hand.push(x);L(`${N(W.cur)} sniffs out an extra door card.`);}}return;}
   seat(W.cur).hand.push(id);L(`${N(W.cur)} finds <b>${E(c.n)}</b> behind the door.`);W.phase="post";
+  if(kinN(seat(W.cur))==="Ratling"){const x=drawW("door");if(x!=null){seat(W.cur).hand.push(x);L(`${N(W.cur)} sniffs out an extra door card.`);}}
 }
 function doLoot(){const id=drawW("door");if(id!=null){seat(W.cur).hand.push(id);W.reveal={kind:"loot1",ids:[id],owner:W.cur};}L(`${N(W.cur)} loots the room.`);W.phase="free";}
 function charityOver(i){const p=seat(i);return p.hand.length-handLimit(p);}
@@ -1396,7 +1460,7 @@ function renderTable(){
     ${MODE==="local"?`<button class="btn primary" data-act="again" style="flex:none;padding-inline:28px">Play again</button>`:S.owner===MYUID?`<button class="btn primary" data-act="tolobby" style="flex:none;padding-inline:28px">Back to the lobby</button>`:`<p class="note">Waiting for the host to set up the next game.</p>`}</div>`;
   }else if(S.combat){
     const K=S.combat,hs=heroSide(K),ms=monSide(K),win=heroWins(K),hp=S.seats[K.hero];
-    const brk=`Level ${hp.level} · gear +${gearTotal(hp)}${kinBonus(hp)?` · race +${kinBonus(hp)}`:""}${hp.weak?` · hex -${hp.weak}`:""}${K.heroMod?` · one-shots +${K.heroMod}`:""}`;
+    const brk=`Level ${hp.level} · gear +${gearTotal(hp)}${kinBonus(hp)?` · race +${kinBonus(hp)}`:""}${heroExtra(K)?` · bonus +${heroExtra(K)}`:""}${hp.weak?` · hex -${hp.weak}`:""}${K.heroMod?` · one-shots +${K.heroMod}`:""}`;
     h=`<div class="combat"><div class="side hero"><span class="lbl">${nm(K.hero)}</span><span class="pw">${hs}</span><span class="brk">${brk}</span>${K.helper!=null?`<span class="helper">+ ${E(S.seats[K.helper].name)} (${power(S.seats[K.helper])})</span>`:""}</div>
     <div class="vs">vs</div>
     <div class="side mon"><span class="lbl">Monster</span>${K.ms.map(m=>{const c=cd(m.id),vb=vsBonus(c,K);return `${cardHTML(c,{loc:"view"})}${m.mod?`<span class="modchip">${m.mod>0?"+":""}${m.mod}</span>`:""}${vb?`<span class="modchip">${vb>0?"+":""}${vb} vs ${E(hp.name)}</span>`:""}`;}).join("")}<span class="pw">${ms}</span></div></div>
@@ -1432,7 +1496,7 @@ function renderTable3D(){
   }else if(S.combat){
     const K=S.combat,hs=heroSide(K),ms=monSide(K),win=heroWins(K),hp=S.seats[K.hero];
     const chips=[];K.ms.forEach(m=>{const vb=vsBonus(cd(m.id),K);if(m.mod)chips.push(`${m.mod>0?"+":""}${m.mod} monster`);if(vb)chips.push(`${vb>0?"+":""}${vb} vs ${E(hp.name)}`);});
-    if(K.heroMod)chips.push(`+${K.heroMod} one-shots`);if(hp.weak)chips.push(`hex -${hp.weak}`);
+    if(K.heroMod)chips.push(`+${K.heroMod} one-shots`);if(heroExtra(K))chips.push(`+${heroExtra(K)} ${E(calN(hp)==="Duelist"&&K.helper==null?"Duelist":"Mothkin")}`);if(hp.weak)chips.push(`hex -${hp.weak}`);
     top=`<div class="c3"><div class="c3s"><span class="lbl">${nm(K.hero)}${K.helper!=null?` + ${E(S.seats[K.helper].name)}`:""}</span><b class="pw hero">${hs}</b></div>
     <div class="c3v ${win?"good":"bad"}">${win?(paladin(K)&&hs===ms?"Tie wins":"Winning"):`Need +${needToWin(K)}`}</div>
     <div class="c3s"><span class="lbl">${E(K.ms.map(m=>cd(m.id).n).join(" + ")||"Monster")}</span><b class="pw mon">${ms}</b></div></div>
@@ -1490,7 +1554,7 @@ function renderMe(){
   const me=myIdx();if(me<0){$("#me").innerHTML="";return;}
   const p=S.seats[me];
   $("#me").innerHTML=`<span class="me-lv">${p.level}</span><span class="me-stats">Level<br><b>Power ${power(p)}</b>${fleeBonus(p)?` · Flee +${fleeBonus(p)}`:""}</span>
-  <span class="chip kin ${p.kin!=null?"":"empty"}">${p.kin!=null?E(kinN(p)):"No race"}</span><span class="chip calling ${p.calling!=null?"":"empty"}">${p.calling!=null?E(calN(p)):"No class"}</span>${p.weak?`<span class="chip" style="color:var(--bad)">Hexed -${p.weak}</span>`:""}`;
+  <span class="chip kin ${p.kin!=null?"":"empty"}">${p.kin!=null?E(kinN(p)):"No race"}</span><span class="chip calling ${p.calling!=null?"":"empty"}">${p.calling!=null?E(calN(p)):"No class"}</span>${p.weak?`<span class="chip" style="color:var(--bad)">Hexed -${p.weak}</span>`:""}${p.slow?`<span class="chip" style="color:var(--bad)">Slowed -${p.slow} flee</span>`:""}`;
 }
 function renderCards(){
   const me=myIdx();
@@ -1601,7 +1665,7 @@ async function helpSheet(){
 }
 function rivalSheet(i){
   W=S;const p=S.seats[i];
-  const html=`<h2 style="color:${COLORS[i%6]}">${E(p.name)}</h2><p>Level <b>${p.level}</b> · Power <b>${power(p)}</b> · ${E([kinN(p),calN(p)].filter(Boolean).join(" ")||"No race or class")} · ${pl(p.hand.length,"card")} in hand${p.weak?` · hexed -${p.weak}`:""}${p.bot?" · bot":""}</p>
+  const html=`<h2 style="color:${COLORS[i%6]}">${E(p.name)}</h2><p>Level <b>${p.level}</b> · Power <b>${power(p)}</b> · ${E([kinN(p),calN(p)].filter(Boolean).join(" ")||"No race or class")} · ${pl(p.hand.length,"card")} in hand${p.weak?` · hexed -${p.weak}`:""}${p.slow?` · slowed -${p.slow} flee`:""}${p.bot?" · bot":""}</p>
   <h3>Equipped</h3><div class="gridpick">${p.eq.length?p.eq.map(id=>cardHTML(cd(id),{p,loc:"view"})).join(""):"<p class='hint'>Nothing.</p>"}</div>
   <div class="sheet-btns">${MODE==="net"&&myIdx()>=0&&!p.bot&&p.uid!==MYUID?`<button class="btn" data-sv="botify">Let a bot play for ${E(p.name)}</button>`:""}<button class="btn" data-sv="x">Close</button></div>`;W=null;
   sheet(html).then(v=>{if(v==="botify")dispatch({t:"BOTIFY",s:i});});
