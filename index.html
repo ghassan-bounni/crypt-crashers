@@ -1062,10 +1062,10 @@ async function createOnline(){
 }
 function startSolo(n,allBots){
   disconnect();MODE="local";MYUID="local";VIEW="game";
-  W=initLobby("SOLO","local",NAME||"You");setBots(n);if(allBots)W.seats[0].bot=true;
+  W=initLobby("SOLO","local",cleanName(NAME)||"Adventurer");setBots(n);if(allBots)W.seats[0].bot=true;
   startGame();S=W;W=null;persist();renderAll();schedule();
 }
-function resumeSolo(){try{const st=JSON.parse(lsGet("cc-solo"));if(!st)return;disconnect();MODE="local";MYUID="local";VIEW="game";S=st;renderAll();schedule();}catch{lsSet("cc-solo",null);}}
+function resumeSolo(){try{const st=JSON.parse(lsGet("cc-solo"));if(!st)return;for(const x of st.seats||[])if(x.uid==="local"&&x.name==="You")x.name=cleanName(NAME)||"Adventurer";disconnect();MODE="local";MYUID="local";VIEW="game";S=st;renderAll();schedule();}catch{lsSet("cc-solo",null);}}
 function goHome(){disconnect();VIEW="home";renderAll();}
 
 /* ---- peer-to-peer online play (used outside claude.ai, e.g. on GitHub Pages) ----
@@ -1653,7 +1653,7 @@ function t3Set(on){
 
 /* ================= RENDER ================= */
 const myIdx=()=>S?S.seats.findIndex(s=>s.uid===MYUID):-1;
-function nm(i){const s=S.seats[i];if(!s)return "";return `<b style="color:${COLORS[i%6]}">${E(s.name)}${i===myIdx()&&s.name!=="You"?" (you)":""}</b>`;}
+function nm(i){const s=S.seats[i];if(!s)return "";return `<b style="color:${COLORS[i%6]}">${E(s.name)}</b>`;}
 const fmt=h=>String(h).replace(/@(\d)/g,(m,i)=>nm(+i));
 function sealVal(c){
   switch(c.type){
