@@ -1534,7 +1534,7 @@ function t3Init(){
     T3.ray=new THREE.Raycaster();T3.ndc=new THREE.Vector2();T3.tmp=new V3();
     const cv=R.domElement;
     cv.addEventListener("pointerdown",e=>{T3.pd=[e.clientX,e.clientY];});
-    cv.addEventListener("pointerup",t3Tap);
+    cv.addEventListener("click",t3Tap);
     new ResizeObserver(()=>t3Resize()).observe($("#t3"));
     if(document.fonts){Promise.all([document.fonts.load("46px 'Pirata One'"),document.fonts.load("700 40px 'Grenze Gotisch'"),document.fonts.load("italic 23px 'IM Fell English'"),document.fonts.load("19px 'IM Fell English'"),document.fonts.load("800 22px 'Alegreya Sans'"),document.fonts.load("500 21px 'Alegreya Sans'")]).then(()=>{for(const t of TEXCACHE.values()){t.userData.draw&&t.userData.draw();t.needsUpdate=true;}t3Kick();}).catch(()=>{});}
     T3.ready=true;t3Resize();return true;
@@ -1622,14 +1622,21 @@ function t3Frame(now){
   if(T3.idle<2)T3.raf=requestAnimationFrame(t3Frame);
 }
 function t3Tap(e){
-  if(!T3.pd)return;const dx=e.clientX-T3.pd[0],dy=e.clientY-T3.pd[1];T3.pd=null;if(dx*dx+dy*dy>120)return;
+  if(T3.pd){const dx=e.clientX-T3.pd[0],dy=e.clientY-T3.pd[1];T3.pd=null;if(dx*dx+dy*dy>400)return;}
   const r=T3.R.domElement.getBoundingClientRect();
   T3.ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
   T3.ray.setFromCamera(T3.ndc,T3.cam);
   const objs=[...T3.cards.values()].filter(o=>!o.leaving).map(o=>o.mesh);
   if(T3.doorPile.visible)objs.push(T3.doorPile);if(T3.trePile.visible)objs.push(T3.trePile);
-  const hit=T3.ray.intersectObjects(objs,false)[0];if(!hit)return;
-  const ob=hit.object;
+  let ob=T3.ray.intersectObjects(objs,false)[0]?.object;
+  if(!ob){/* forgiving taps: take the nearest card or deck within about 40px of the finger */
+    let best=null,bd=40*40;const v=new V3();
+    for(const m of objs){v.setFromMatrixPosition(m.matrixWorld).project(T3.cam);
+      const sx=(v.x+1)/2*r.width+r.left,sy=(1-v.y)/2*r.height+r.top,d=(sx-e.clientX)**2+(sy-e.clientY)**2;
+      if(d<bd){bd=d;best=m;}}
+    ob=best;
+  }
+  if(!ob)return;
   if(ob===T3.doorPile)return toast(`Door deck: ${pl(S.door.length,"card")} left`);
   if(ob===T3.trePile)return toast(`Treasure deck: ${pl(S.tre.length,"card")} left`);
   const o=T3.cards.get(ob.userData.id);if(!o)return;
@@ -1922,11 +1929,11 @@ async function openCard(c,loc){
 
 /* ---- sheets ---- */
 let SH=null;
-function sheet(html,{modal=false,onClick=null}={}){return new Promise(res=>{if(SH)SH.res(null);SH={res,modal,onClick};$("#sheetbody").innerHTML=html;$("#sheet").hidden=false;const f=$("#sheetbody").querySelector("input,button");f&&f.focus({preventScroll:true});});}
+function sheet(html,{modal=false,onClick=null}={}){return new Promise(res=>{if(SH)SH.res(null);SH={res,modal,onClick,t0:performance.now()};$("#sheetbody").innerHTML=html;$("#sheet").hidden=false;const f=$("#sheetbody").querySelector("input,button");f&&f.focus({preventScroll:true});});}
 function closeSheet(v){if(!SH)return;const s=SH;SH=null;$("#sheet").hidden=true;s.res(v);}
 $("#sheet").addEventListener("click",e=>{
   e.stopPropagation();
-  if(!SH)return;if(e.target.id==="sheet"){if(!SH.modal)closeSheet(null);return;}
+  if(!SH)return;if(e.target.id==="sheet"){if(!SH.modal&&performance.now()-SH.t0>400)closeSheet(null);return;}
   const b=e.target.closest("[data-sv]");if(!b||b.disabled)return;const v=b.dataset.sv;
   if(SH.onClick&&SH.onClick(v,$("#sheetbody"),b))return;closeSheet(v);
 });
