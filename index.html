@@ -1862,7 +1862,7 @@ function renderMe(){
   const me=myIdx();if(me<0){$("#me").innerHTML="";return;}
   const p=S.seats[me];
   $("#me").innerHTML=`<span class="me-lv">${p.level}</span><span class="me-stats">Level<br><b>Power ${power(p)}</b>${fleeBonus(p)?` · Flee +${fleeBonus(p)}`:""}</span>
-  <span class="chip kin ${p.kin!=null?"":"empty"}">${p.kin!=null?E(kinN(p)):"No race"}</span><span class="chip calling ${p.calling!=null?"":"empty"}">${p.calling!=null?E(calN(p)):"No class"}</span>${p.weak?`<span class="chip" style="color:var(--bad)">Hexed -${p.weak}</span>`:""}${p.slow?`<span class="chip" style="color:var(--bad)">Slowed -${p.slow} flee</span>`:""}`;
+  ${p.kin!=null?`<button class="chip kin" data-act="mycard" data-cid="${p.kin}">${E(kinN(p))}</button>`:`<span class="chip kin empty">No race</span>`}${p.calling!=null?`<button class="chip calling" data-act="mycard" data-cid="${p.calling}">${E(calN(p))}</button>`:`<span class="chip calling empty">No class</span>`}${p.weak?`<span class="chip" style="color:var(--bad)">Hexed -${p.weak}</span>`:""}${p.slow?`<span class="chip" style="color:var(--bad)">Slowed -${p.slow} flee</span>`:""}`;
 }
 function renderCards(){
   const me=myIdx();
@@ -1974,9 +1974,14 @@ async function helpSheet(){
 function rivalSheet(i){
   W=S;const p=S.seats[i];
   const html=`<h2 style="color:${COLORS[i%6]}">${E(p.name)}</h2><p>Level <b>${p.level}</b> · Power <b>${power(p)}</b> · ${E([kinN(p),calN(p)].filter(Boolean).join(" ")||"No race or class")} · ${pl(p.hand.length,"card")} in hand${p.weak?` · hexed -${p.weak}`:""}${p.slow?` · slowed -${p.slow} flee`:""}${p.bot?" · bot":""}</p>
-  <h3>Equipped</h3><div class="gridpick">${p.eq.length?p.eq.map(id=>cardHTML(cd(id),{p,loc:"view"})).join(""):"<p class='hint'>Nothing.</p>"}</div>
+  <h3>Race and class</h3><div class="gridpick">${[p.kin,p.calling].filter(id=>id!=null).map(id=>cardHTML(cd(id),{loc:"view"}).replace("<button",`<button data-sv="c:${id}"`)).join("")||"<p class='hint'>None yet.</p>"}</div>
+  <h3>Equipped</h3><div class="gridpick">${p.eq.length?p.eq.map(id=>cardHTML(cd(id),{p,loc:"view"}).replace("<button",`<button data-sv="c:${id}"`)).join(""):"<p class='hint'>Nothing.</p>"}</div>
+  <p class="hint" style="text-align:left">Tap a card to read it.</p>
   <div class="sheet-btns">${MODE==="net"&&myIdx()>=0&&!p.bot&&p.uid!==MYUID?`<button class="btn" data-sv="botify">Let a bot play for ${E(p.name)}</button>`:""}<button class="btn" data-sv="x">Close</button></div>`;W=null;
-  sheet(html).then(v=>{if(v==="botify")dispatch({t:"BOTIFY",s:i});});
+  sheet(html).then(async v=>{
+    if(v==="botify")return dispatch({t:"BOTIFY",s:i});
+    if(v&&v.startsWith("c:")){const c=S.cards[+v.slice(2)];if(c){await openCard(c,"view");if(S&&S.seats[i])rivalSheet(i);}}
+  });
 }
 function logSheet(){sheet(`<h2>Adventure log</h2><div class="log" style="margin:0;border:0;padding:0">${S.log.slice().reverse().map(l=>`<div>${fmt(l)}</div>`).join("")}</div><div class="sheet-btns"><button class="btn" data-sv="x">Close</button></div>`);}
 function rulesSheet(){
@@ -2012,6 +2017,7 @@ document.addEventListener("click",async e=>{
   const a=b.dataset.act;
   switch(a){
     case "rules":return rulesSheet();
+    case "mycard":{const c=S&&S.cards[+b.dataset.cid];if(c)openCard(c,"view");return;}
     case "view3d":return t3Set(!T3.on);
     case "log":return logSheet();
     case "home":return goHome();
