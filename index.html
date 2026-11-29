@@ -130,7 +130,7 @@ header{display:flex;align-items:center;gap:10px}
   background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 70%,#fff2c8),var(--tc) 55%,color-mix(in srgb,var(--tc) 60%,#000));border:.9cqw solid #c9a253;
   box-shadow:inset 0 0 0 .6cqw rgba(40,20,10,.35),0 .8cqw 0 rgba(60,35,15,.28);text-shadow:0 .6cqw 0 rgba(0,0,0,.45)}
 .card .cap svg{width:100%;height:100%;fill:none;stroke:#fbe9b5;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 .5cqw 0 rgba(0,0,0,.4))}
-.card .cname{font-family:var(--f-gothic);font-weight:700;font-size:12.5cqw;line-height:.96;color:#3b2316;padding-top:1.4cqw;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;hyphens:auto;min-width:0}
+.card .cname{font-family:var(--f-gothic);font-weight:700;font-size:var(--nfs,12.5cqw);line-height:.96;color:#3b2316;padding-top:1cqw;text-align:center;overflow-wrap:normal;hyphens:manual;min-width:0;flex:1}
 .card .cart{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:1.5cqw -3cqw 0}
 .card .cart svg{width:100%;height:100%;display:block}
 .card .cdesc{font-family:var(--f-hand);font-style:italic;font-size:8.4cqw;line-height:1.02;text-align:center;color:#3b2316;margin-top:.6cqw;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
@@ -145,7 +145,7 @@ header{display:flex;align-items:center;gap:10px}
   background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 70%,#fff2c8),var(--tc) 55%,color-mix(in srgb,var(--tc) 60%,#000));
   border-top:.8cqw solid #c9a253;border-left:.8cqw solid #c9a253;box-shadow:inset .6cqw .6cqw 0 rgba(40,20,10,.3),-.5cqw -.5cqw 0 rgba(60,35,15,.25);text-shadow:0 .5cqw 0 rgba(0,0,0,.45)}
 .card .seal small{font-family:var(--f-body);font-weight:800;font-size:3.8cqw;letter-spacing:.06em;text-transform:uppercase;line-height:1;margin-top:.3cqw}
-@container (max-width:112px){.card .cdesc{display:none}.card .cname{font-size:13.5cqw}}
+@container (max-width:112px){.card .cdesc{display:none}}
 .cards.hand .card{width:80px;height:112px}
 .card.off .cf{filter:grayscale(.85) brightness(.92)}
 .card.off::after{content:"inactive";position:absolute;left:0;right:0;top:44%;text-align:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#fff3d6;background:rgba(40,20,10,.7);text-transform:uppercase;padding:2px 0;z-index:3}
@@ -294,7 +294,7 @@ mon("Moldy Bread Golem",3,1,[{k:"level",n:1}],{c:2,vs:{Mushroomfolk:3},text:"+3 
 mon("Vengeful Snowman",3,1,[{k:"slot",slot:"feet"},{k:"level",n:1}],{flavor:"Remembers every carrot ever taken."});
 mon("Feral Accordion",4,2,[{k:"level",n:1}],{c:2,vs:{Bard:4},text:"+4 against Bards. It has heard you play."});
 mon("Weeping Gargoyle",4,2,[{k:"slot",slot:"head"}],{c:2,flavor:"Cries because nobody looks up."});
-mon("Overcaffeinated Imp",5,2,[{k:"hand"}],{flee:-1,text:"-1 to Flee. It is very, very fast."});
+mon("Jittery Imp",5,2,[{k:"hand"}],{flee:-1,text:"-1 to Flee. It is very, very fast."});
 mon("Haunted Wardrobe",6,2,[{k:"slot",slot:"body"}],{c:2,flavor:"Full of coats. Some of them are former adventurers."});
 mon("Spore Baron",6,2,[{k:"level",n:1}],{ignoreKin:"Mushroomfolk",text:"Will not pursue Mushroomfolk."});
 mon("Tax Wraith",7,2,[{k:"best"}],{flavor:"Has a form for that. Has a form for everything."});
@@ -327,7 +327,7 @@ mod("Sleepy",-5,-1,{c:2,text:"Play on a monster: -5 to its level and -1 treasure
 mod("Pocket-Sized",-3,-1,{text:"Play on a monster: -3 to its level and -1 treasure (minimum 1 level)."});
 mod("Venomous",4,1,{c:2,text:"Play on a monster: +4 to its level and +1 treasure."});
 mod("Armored",6,1,{text:"Play on a monster: +6 to its level and +1 treasure."});
-mod("Shadow-Wreathed",8,2,{text:"Play on a monster: +8 to its level and +2 treasures."});
+mod("Shadowed",8,2,{text:"Play on a monster: +8 to its level and +2 treasures."});
 mod("Confused",-4,-1,{text:"Play on a monster: -4 to its level and -1 treasure (minimum 1 level)."});
 mod("Lovesick",-6,-1,{text:"Play on a monster: -6 to its level and -1 treasure (minimum 1 level). It only has eyes for someone else."});
 
@@ -391,10 +391,10 @@ gear("Wand of Mild Combustion","hand",3,500,{req:{calling:"Necromancer"}});
 gear("Prybar of Plunder","hand",2,400,{bf:{Scavenger:4},text:"+4 instead if you are a Scavenger."});
 gear("Crossbow of Bad Decisions","hand",3,500,{hands:2});
 gear("Grappling Rake","hand",2,300,{hands:2});
-gear("Greataxe of Overcompensation","hand",4,600,{hands:2,big:true});
+gear("Bragging Greataxe","hand",4,600,{hands:2,big:true});
 gear("Lucky Pebble","misc",1,100,{c:2});
 gear("Necklace of Many Teeth","misc",2,400,{flavor:"Not all of them are animal teeth."});
-gear("Cape of Dramatic Flourish","misc",2,300,{req:{calling:"Bard"}});
+gear("Dramatic Cape","misc",2,300,{req:{calling:"Bard"}});
 gear("Bucket of Clarity","head",1,300,{bf:{Oracle:3},text:"+3 instead if you are an Oracle."});
 gear("Antlered Circlet","head",2,500);
 gear("Hood of Shadows","head",1,400,{flee:1,text:"+1 to Flee."});
@@ -929,6 +929,7 @@ const onlineOK=()=>P2P||!!(DB&&MYUID&&MYUID!=="local"&&CANWRITE!==false);
 const PEERPFX="cryptcrashers-v1-";
 
 async function boot(){
+  if(document.fonts)document.fonts.load("700 40px 'Grenze Gotisch'").then(()=>{NAMEFIT.clear();renderAll();}).catch(()=>{});
   T3.ok=t3Supported();
   if(T3.ok&&lsGet("cc-3d")!=="0"){T3.on=true;$("#table").classList.add("is3d");$("#t3").hidden=false;}
   VIEW="home";renderAll();
@@ -1430,7 +1431,7 @@ function drawFace(g,c,onArt){
   const cs=64,cy=36;let cx=34;
   /* name */
   g.fillStyle=ink;g.textAlign="left";g.textBaseline="alphabetic";
-  let fs=40,lines;const maxNW=W-2*(X+18)-cs-12;do{g.font=`700 ${fs}px 'Grenze Gotisch','Pirata One',serif`;lines=wrapLines(g,c.n,maxNW,2);fs-=3;}while((lines.length>2||lines.some(l=>g.measureText(l).width>maxNW))&&fs>22);fs+=3;g.font=`700 ${fs}px 'Grenze Gotisch','Pirata One',serif`;
+  let fs=40,lines;const maxNW=W-2*(X+18)-cs-12;do{g.font=`700 ${fs}px 'Grenze Gotisch','Pirata One',serif`;lines=wrapLines(g,c.n,maxNW,2);fs-=3;}while((lines.length>2||lines.some(l=>g.measureText(l).width>maxNW))&&fs>16);fs+=3;g.font=`700 ${fs}px 'Grenze Gotisch','Pirata One',serif`;
   const nw=Math.max(...lines.map(l=>g.measureText(l).width),0),gx=Math.max(X+18,(W-(cs+12+nw))/2);
   cx=gx;{const gc=g.createLinearGradient(cx,cy,cx+cs,cy+cs);gc.addColorStop(0,shadeHex(tc,.35));gc.addColorStop(.55,tc);gc.addColorStop(1,shadeHex(tc,-.4));
   g.fillStyle=gc;g.fillRect(cx,cy,cs,cs);g.lineWidth=4;g.strokeStyle="#c9a253";g.strokeRect(cx,cy,cs,cs);
@@ -1662,9 +1663,23 @@ function cardBlurb(c){
   if(c.type==="gear")return c.text||c.flavor||shortText(c);
   return shortText(c);
 }
+const NAMEFIT=new Map();let FITCTX=null;
+function nameSize(n){
+  let v=NAMEFIT.get(n);if(v)return v;
+  FITCTX=FITCTX||document.createElement("canvas").getContext("2d");
+  const words=String(n).split(/\s+/),maxW=55;
+  for(let fs=12.5;fs>=6;fs-=.5){
+    FITCTX.font=`700 ${fs*10}px 'Grenze Gotisch','Pirata One',serif`;
+    const sp=FITCTX.measureText(" ").width/10;let lines=1,cur=0,ok=true;
+    for(const w of words){const ww=FITCTX.measureText(w).width/10;if(ww>maxW){ok=false;break;}
+      if(cur&&cur+sp+ww>maxW){lines++;cur=ww;}else cur=cur?cur+sp+ww:ww;}
+    if(ok&&lines<=2){v=fs;break;}
+  }
+  v=v||6;NAMEFIT.set(n,v);return v;
+}
 function cardHTML(c,{loc="",cls="",big=false,p=null}={}){
   const off=p&&c.type==="gear"&&!active(p,c),nm=String(c.n),sv=sealVal(c);
-  return `<button class="card t-${c.type} ${big?"big":""} ${off?"off":""} ${sv?"has-seal":""} ${cls}" data-id="${c.id}" data-loc="${loc}" aria-label="${E(nm)}"><span class="cf"><span class="chead"><span class="cap" title="${E(typeLabel(c))}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[iconKey(c)]}</svg></span><span class="cname">${E(nm)}</span></span><span class="cart">${artSVG(c)}</span><span class="cdesc">${E(cardBlurb(c))}</span><span class="cfoot"><span class="ctype">${E(typeLabel(c))}</span></span></span>${sv?`<span class="seal">${sv}</span>`:""}</button>`;
+  return `<button class="card t-${c.type} ${big?"big":""} ${off?"off":""} ${sv?"has-seal":""} ${cls}" data-id="${c.id}" data-loc="${loc}" aria-label="${E(nm)}"><span class="cf"><span class="chead"><span class="cap" title="${E(typeLabel(c))}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[iconKey(c)]}</svg></span><span class="cname" style="--nfs:${nameSize(nm)}cqw">${E(nm)}</span></span><span class="cart">${artSVG(c)}</span><span class="cdesc">${E(cardBlurb(c))}</span><span class="cfoot"><span class="ctype">${E(typeLabel(c))}</span></span></span>${sv?`<span class="seal">${sv}</span>`:""}</button>`;
 }
 function renderAll(){
   const inGame=VIEW==="game"&&S&&S.status==="play";
