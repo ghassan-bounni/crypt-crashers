@@ -126,24 +126,25 @@ header{display:flex;align-items:center;gap:10px}
   radial-gradient(ellipse at 50% 42%,#faf0d8 0%,#f0e0bc 50%,#dcc193 88%,#c9a670 100%);
   box-shadow:inset 0 0 0 1cqw #c9a253,inset 0 0 0 1.8cqw #f3e4c2,inset 0 0 0 2.3cqw rgba(110,74,36,.55),inset 0 0 10cqw rgba(130,88,36,.45)}
 .card .chead{display:flex;align-items:center;justify-content:center;gap:2.2cqw;position:relative;z-index:1;min-width:0}
-.card .cap{flex:none;width:22cqw;height:22cqw;display:grid;place-items:center;box-sizing:border-box;padding-top:1.2cqw;font-family:var(--f-gothic);font-weight:700;font-size:18cqw;line-height:1;color:#fbe9b5;
+.card .cap{flex:none;width:20cqw;height:20cqw;display:grid;place-items:center;box-sizing:border-box;padding:2.6cqw;font-family:var(--f-gothic);font-weight:700;font-size:18cqw;line-height:1;color:#fbe9b5;
   background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 70%,#fff2c8),var(--tc) 55%,color-mix(in srgb,var(--tc) 60%,#000));border:.9cqw solid #c9a253;
   box-shadow:inset 0 0 0 .6cqw rgba(40,20,10,.35),0 .8cqw 0 rgba(60,35,15,.28);text-shadow:0 .6cqw 0 rgba(0,0,0,.45)}
+.card .cap svg{width:100%;height:100%;fill:none;stroke:#fbe9b5;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 .5cqw 0 rgba(0,0,0,.4))}
 .card .cname{font-family:var(--f-gothic);font-weight:700;font-size:12.5cqw;line-height:.96;color:#3b2316;padding-top:1.4cqw;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;hyphens:auto;min-width:0}
 .card .cart{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:1.5cqw -3cqw 0}
 .card .cart svg{width:100%;height:100%;display:block}
 .card .cdesc{font-family:var(--f-hand);font-style:italic;font-size:8.4cqw;line-height:1.02;text-align:center;color:#3b2316;margin-top:.6cqw;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
 .card .ctype{font-family:var(--f-hand);font-size:7.6cqw;line-height:1.1;text-align:center;color:#7a5634;margin-top:.8cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .cfoot{display:flex;align-items:center;justify-content:center;margin-top:.8cqw;min-height:9cqw}
-.card.has-seal .cfoot{padding-inline:17cqw;min-height:17cqw;align-items:flex-end;padding-bottom:1cqw}
+.card.has-seal .cfoot{padding-inline:13cqw;min-height:11cqw;align-items:flex-end}
 .card .cfoot .ctype{flex:1;min-width:0;margin:0}
 .card .cfoot .ctype{text-align:center}
-.card .seal{position:absolute;right:0;bottom:0;z-index:2;min-width:23cqw;height:23cqw;padding:1.5cqw 2.5cqw 0 3.5cqw;box-sizing:border-box;border-radius:3.5cqw 0 7px 0;
+.card .seal{position:absolute;right:0;bottom:0;z-index:3;min-width:19cqw;height:19cqw;padding:1.2cqw 1.6cqw 0 2.4cqw;box-sizing:border-box;border-radius:0 0 7px 0;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  font-family:var(--f-gothic);font-weight:700;font-size:13.5cqw;line-height:.9;color:#fbe9b5;font-variant-numeric:tabular-nums;
+  font-family:var(--f-gothic);font-weight:700;font-size:10.5cqw;line-height:.9;color:#fbe9b5;font-variant-numeric:tabular-nums;
   background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 70%,#fff2c8),var(--tc) 55%,color-mix(in srgb,var(--tc) 60%,#000));
-  border-top:.9cqw solid #c9a253;border-left:.9cqw solid #c9a253;box-shadow:inset .7cqw .7cqw 0 rgba(40,20,10,.3),-.6cqw -.6cqw 0 rgba(60,35,15,.25);text-shadow:0 .6cqw 0 rgba(0,0,0,.45)}
-.card .seal small{font-family:var(--f-body);font-weight:800;font-size:4.6cqw;letter-spacing:.06em;text-transform:uppercase;line-height:1;margin-top:.3cqw}
+  border-top:.8cqw solid #c9a253;border-left:.8cqw solid #c9a253;box-shadow:inset .6cqw .6cqw 0 rgba(40,20,10,.3),-.5cqw -.5cqw 0 rgba(60,35,15,.25);text-shadow:0 .5cqw 0 rgba(0,0,0,.45)}
+.card .seal small{font-family:var(--f-body);font-weight:800;font-size:3.8cqw;letter-spacing:.06em;text-transform:uppercase;line-height:1;margin-top:.3cqw}
 @container (max-width:112px){.card .cdesc{display:none}.card .cname{font-size:13.5cqw}}
 .cards.hand .card{width:80px;height:112px}
 .card.off .cf{filter:grayscale(.85) brightness(.92)}
@@ -1426,15 +1427,15 @@ function drawFace(g,c,onArt){
   g.lineWidth=1.5;g.strokeStyle="rgba(110,74,36,.6)";rr(g,X+8,Y+8,PW-16,PH-16,8);g.stroke();
   corners(g,X+6,Y+6,PW-12,PH-12,"#b8893c");
   /* illuminated capital */
-  const cs=72,cy=34;let cx=34;
+  const cs=64,cy=36;let cx=34;
   /* name */
   g.fillStyle=ink;g.textAlign="left";g.textBaseline="alphabetic";
-  let fs=40,lines;const maxNW=W-2*(X+18)-cs-12;do{g.font=`700 ${fs}px 'Grenze Gotisch','Pirata One',serif`;lines=wrapLines(g,c.n.slice(1),maxNW,2);fs-=3;}while((lines.length>2||lines.some(l=>g.measureText(l).width>maxNW))&&fs>22);fs+=3;g.font=`700 ${fs}px 'Grenze Gotisch','Pirata One',serif`;
+  let fs=40,lines;const maxNW=W-2*(X+18)-cs-12;do{g.font=`700 ${fs}px 'Grenze Gotisch','Pirata One',serif`;lines=wrapLines(g,c.n,maxNW,2);fs-=3;}while((lines.length>2||lines.some(l=>g.measureText(l).width>maxNW))&&fs>22);fs+=3;g.font=`700 ${fs}px 'Grenze Gotisch','Pirata One',serif`;
   const nw=Math.max(...lines.map(l=>g.measureText(l).width),0),gx=Math.max(X+18,(W-(cs+12+nw))/2);
   cx=gx;{const gc=g.createLinearGradient(cx,cy,cx+cs,cy+cs);gc.addColorStop(0,shadeHex(tc,.35));gc.addColorStop(.55,tc);gc.addColorStop(1,shadeHex(tc,-.4));
   g.fillStyle=gc;g.fillRect(cx,cy,cs,cs);g.lineWidth=4;g.strokeStyle="#c9a253";g.strokeRect(cx,cy,cs,cs);
-  g.save();g.fillStyle="#fbe9b5";g.textAlign="center";g.textBaseline="middle";g.font="700 62px 'Grenze Gotisch','Pirata One',serif";
-  g.shadowColor="rgba(0,0,0,.45)";g.shadowOffsetY=3;g.fillText(c.n.charAt(0),cx+cs/2,cy+cs/2+4);g.restore();
+  g.save();g.translate(cx+11,cy+11);g.scale((cs-22)/24,(cs-22)/24);g.strokeStyle="#fbe9b5";g.lineWidth=2.2;g.lineCap="round";g.lineJoin="round";
+  for(const ip of iconPaths(iconKey(c)))g.stroke(ip);g.restore();
   g.fillStyle=ink;g.font=`700 ${fs}px 'Grenze Gotisch','Pirata One',serif`;g.textBaseline="alphabetic";}
   let y=cy+cs/2-(lines.length-1)*fs/2+fs*.34;g.textAlign="center";for(const l of lines){g.fillText(l,gx+cs+12+nw/2,y);y+=fs;}
   /* art */
@@ -1446,12 +1447,12 @@ function drawFace(g,c,onArt){
   g.fillStyle="#7a5634";g.font="19px 'IM Fell English',Georgia,serif";g.textAlign="center";g.fillText(typeLabel(c),W/2,H-38);
   /* wax seal */
   const sv=sealVal(c).replace(/<small>flee<\/small>/,"");
-  if(sv){const bs=74,bx=X+PW-bs,by=Y+PH-bs;
+  if(sv){const bs=60,bx=W-bs,by=H-bs;
     const gb=g.createLinearGradient(bx,by,bx+bs,by+bs);gb.addColorStop(0,shadeHex(tc,.35));gb.addColorStop(.55,tc);gb.addColorStop(1,shadeHex(tc,-.4));
-    g.save();g.beginPath();g.moveTo(bx+10,by);g.lineTo(bx+bs,by);g.lineTo(bx+bs,by+bs-12);g.arcTo(bx+bs,by+bs,bx+bs-12,by+bs,12);g.lineTo(bx,by+bs);g.lineTo(bx,by+10);g.arcTo(bx,by,bx+10,by,10);g.closePath();
+    g.save();g.beginPath();g.moveTo(bx,by);g.lineTo(bx+bs,by);g.lineTo(bx+bs,by+bs);g.lineTo(bx,by+bs);g.closePath();
     g.fillStyle=gb;g.fill();g.restore();
-    g.strokeStyle="#c9a253";g.lineWidth=4;g.beginPath();g.moveTo(bx+bs,by+2);g.lineTo(bx+10,by+2);g.arcTo(bx+2,by+2,bx+2,by+10,8);g.lineTo(bx+2,by+bs);g.stroke();
-    g.save();g.fillStyle="#fbe9b5";g.textAlign="center";g.textBaseline="middle";g.font="700 40px 'Grenze Gotisch','Pirata One',serif";g.shadowColor="rgba(0,0,0,.45)";g.shadowOffsetY=3;g.fillText(sv,bx+bs/2+3,by+bs/2+4,bs-12);g.restore();}
+    g.strokeStyle="#c9a253";g.lineWidth=4;g.beginPath();g.moveTo(bx+bs,by+2);g.lineTo(bx+2,by+2);g.lineTo(bx+2,by+bs);g.stroke();
+    g.save();g.fillStyle="#fbe9b5";g.textAlign="center";g.textBaseline="middle";g.font="700 30px 'Grenze Gotisch','Pirata One',serif";g.shadowColor="rgba(0,0,0,.45)";g.shadowOffsetY=2;g.fillText(sv,bx+bs/2+2,by+bs/2+3,bs-10);g.restore();}
 }
 const faceKey=c=>[c.type,c.n,valLabel(c),c.text||""].join("|");
 function faceTex(c){
@@ -1663,7 +1664,7 @@ function cardBlurb(c){
 }
 function cardHTML(c,{loc="",cls="",big=false,p=null}={}){
   const off=p&&c.type==="gear"&&!active(p,c),nm=String(c.n),sv=sealVal(c);
-  return `<button class="card t-${c.type} ${big?"big":""} ${off?"off":""} ${sv?"has-seal":""} ${cls}" data-id="${c.id}" data-loc="${loc}" aria-label="${E(nm)}"><span class="cf"><span class="chead"><span class="cap">${E(nm.charAt(0))}</span><span class="cname">${E(nm.slice(1))}</span></span><span class="cart">${artSVG(c)}</span><span class="cdesc">${E(cardBlurb(c))}</span><span class="cfoot"><span class="ctype">${E(typeLabel(c))}</span>${sv?`<span class="seal">${sv}</span>`:""}</span></span></button>`;
+  return `<button class="card t-${c.type} ${big?"big":""} ${off?"off":""} ${sv?"has-seal":""} ${cls}" data-id="${c.id}" data-loc="${loc}" aria-label="${E(nm)}"><span class="cf"><span class="chead"><span class="cap" title="${E(typeLabel(c))}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[iconKey(c)]}</svg></span><span class="cname">${E(nm)}</span></span><span class="cart">${artSVG(c)}</span><span class="cdesc">${E(cardBlurb(c))}</span><span class="cfoot"><span class="ctype">${E(typeLabel(c))}</span></span></span>${sv?`<span class="seal">${sv}</span>`:""}</button>`;
 }
 function renderAll(){
   const inGame=VIEW==="game"&&S&&S.status==="play";
