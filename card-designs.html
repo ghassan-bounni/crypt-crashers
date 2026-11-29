@@ -1,0 +1,238 @@
+<title>Crypt Crashers Card Designs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;1,400&family=Alegreya+Sans:wght@500;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Grenze+Gotisch:wght@700&family=IM+Fell+English+SC&family=Pirata+One&display=swap">
+<style>
+/* Layout: a dark game-table page. Three design directions stacked; each shows five real cards at full size, then the same five at hand size. One card component per direction, sized in container units so full and hand sizes share the same drawing. */
+:root{
+  --table:#141019; --table-2:#1d1724; --line:#3b3049; --bone:#efe4cc; --dim:#a99cb5; --brass:#dca94b;
+  --monster:#a6372c; --curse:#6c43a3; --kin:#2b7c6f; --gear:#87661d; --oneshot:#4a7a2b;
+  --paper:#f2e6cc; --paper-2:#e2d2ae; --ink:#241c29; --ink-2:#5f5266;
+  --f-ui:"Alegreya Sans","Trebuchet MS",system-ui,sans-serif;
+  --f-head:"Pirata One","Luminari",fantasy,serif;
+  color-scheme:dark;
+}
+html{background:var(--table)}
+body{margin:0;background:var(--table);color:var(--bone);font-family:var(--f-ui);font-size:15px;line-height:1.45}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px;display:flex;flex-direction:column;gap:36px}
+.intro h1{font-family:var(--f-head);font-weight:400;font-size:clamp(34px,7vw,52px);line-height:1;color:var(--brass);margin:0 0 10px}
+.intro p{margin:0;max-width:62ch;color:var(--dim)}
+.intro .now{display:flex;gap:14px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.intro .now span{font-size:13px;color:var(--dim)}
+section.dir{display:flex;flex-direction:column;gap:16px;border-top:1px solid var(--line);padding-top:24px}
+.dir-head{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.dir-head .tag{font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--table);background:var(--brass);padding:3px 9px;border-radius:999px}
+.dir-head h2{font-family:var(--f-head);font-weight:400;font-size:32px;line-height:1;margin:0;color:var(--bone)}
+.dir p.why{margin:0;max-width:66ch;color:var(--dim)}
+.dir ul.notes{margin:0;padding-left:18px;color:var(--dim);font-size:14px;display:flex;flex-direction:column;gap:2px;max-width:70ch}
+.lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0}
+.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}
+.row.minis{grid-template-columns:repeat(5,minmax(0,84px));gap:8px}
+@media (max-width:760px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.row.minis{grid-template-columns:repeat(5,minmax(0,1fr))}}
+footer{border-top:1px solid var(--line);padding-top:20px;color:var(--dim);max-width:66ch}
+footer b{color:var(--bone)}
+
+/* ---------- shared card component ---------- */
+.slot{container-type:inline-size;min-width:0}
+.cd{aspect-ratio:5/7;width:100%;box-sizing:border-box;position:relative;border-radius:5cqw;overflow:hidden;box-shadow:0 1.2cqw 0 rgba(0,0,0,.35),0 3cqw 8cqw rgba(0,0,0,.35)}
+.cd svg{display:block;width:100%;height:100%}
+.cd .rules p{margin:0}
+.cd.mini .rules,.cd.mini .stats,.cd.mini .flav,.cd.mini .foot-txt{display:none}
+.t-monster{--tc:var(--monster)} .t-curse{--tc:var(--curse)} .t-kin{--tc:var(--kin)} .t-gear{--tc:var(--gear)} .t-oneshot{--tc:var(--oneshot)}
+
+/* ---------- A: Lantern Tarot ---------- */
+.A{background:#1a1320;padding:3.2cqw;box-sizing:border-box;display:flex}
+.A .fr{flex:1;border-radius:3.5cqw;background:linear-gradient(160deg,#2c2137,#17111d);border:1.2cqw solid transparent;
+  background-clip:padding-box;position:relative;display:flex;flex-direction:column;box-shadow:inset 0 0 0 .6cqw var(--brass),inset 0 0 0 1.4cqw #2a1f33,inset 0 0 0 1.8cqw rgba(220,169,75,.45)}
+.A .fr::before,.A .fr::after{content:"";position:absolute;width:9cqw;height:9cqw;border:.8cqw solid var(--brass);border-radius:50%;opacity:.8}
+.A .fr::before{left:-3cqw;bottom:-3cqw} .A .fr::after{right:-3cqw;bottom:-3cqw}
+.A .medal{position:absolute;left:-1.6cqw;top:-1.6cqw;width:20cqw;height:20cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6d58a,var(--brass) 45%,#8a6222);display:grid;place-items:center;
+  font-family:"IM Fell English SC",serif;font-size:11cqw;color:#2b1d05;box-shadow:0 .8cqw 0 rgba(0,0,0,.45),inset 0 0 0 .8cqw rgba(255,255,255,.25);z-index:2}
+.A .medal small{font-size:4cqw;display:block;line-height:1;margin-top:-1cqw}
+.A .art{margin:5cqw 5cqw 0;height:46%;border-radius:40cqw 40cqw 2cqw 2cqw;overflow:hidden;box-shadow:inset 0 0 0 .7cqw rgba(220,169,75,.6);background:#100b14}
+.A .ribbon{margin:-5cqw 2cqw 0;position:relative;background:linear-gradient(#3b2a4a,#251a2e);border:.6cqw solid var(--brass);border-radius:1.5cqw;padding:1.6cqw 3cqw;text-align:center;
+  font-family:"IM Fell English SC",serif;font-size:8cqw;line-height:1.02;color:var(--bone);text-wrap:balance;box-shadow:0 1cqw 2cqw rgba(0,0,0,.5)}
+.A .type{text-align:center;font-size:4.2cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--brass);margin:2cqw 3cqw 0;font-weight:700}
+.A .rules{margin:2cqw 4cqw 0;padding:2.4cqw 3cqw;border-radius:2cqw;background:linear-gradient(var(--paper),var(--paper-2));color:var(--ink);font-family:Alegreya,Georgia,serif;font-size:5.2cqw;line-height:1.22;flex:1;display:flex;flex-direction:column;gap:1.4cqw;overflow:hidden}
+.A .rules .bad{border-top:.4cqw dashed rgba(166,55,44,.5);padding-top:1.2cqw;color:#7d2219}
+.A .rules .flav{font-style:italic;color:var(--ink-2);font-size:4.6cqw}
+.A .foot{display:flex;justify-content:space-between;align-items:center;margin:1.6cqw 4cqw 2.6cqw;font-size:4.4cqw;color:var(--dim)}
+.A .coin{display:inline-grid;place-items:center;min-width:9cqw;height:9cqw;padding:0 1.5cqw;border-radius:5cqw;background:radial-gradient(circle at 35% 30%,#f6d58a,var(--brass));color:#2b1d05;font-weight:800;font-size:4.4cqw}
+.A .gem{width:5cqw;height:5cqw;transform:rotate(45deg);background:var(--tc);box-shadow:0 0 3cqw var(--tc)}
+.A.mini .art{height:58%;margin:7cqw 6cqw 0}
+.A.mini .ribbon{font-size:13cqw;margin-top:-6cqw}
+.A.mini .type{font-size:8cqw;letter-spacing:.08em}
+.A.mini .medal{width:32cqw;height:32cqw;font-size:19cqw}.A.mini .medal small{display:none}
+.A.mini .foot{display:none}
+
+/* ---------- B: Field Guide ---------- */
+.B{background:var(--tc);display:flex;flex-direction:column;padding:3cqw;box-sizing:border-box;gap:2.2cqw;color:#fff}
+.B header{display:flex;justify-content:space-between;align-items:flex-start;gap:2cqw;padding:1cqw 1.5cqw 0}
+.B .kind{font-weight:800;font-size:4.6cqw;letter-spacing:.14em;text-transform:uppercase;opacity:.9;padding-top:2cqw}
+.B .big{font-family:"Bricolage Grotesque",var(--f-ui);font-weight:800;font-size:19cqw;line-height:.82;letter-spacing:-.02em}
+.B .big small{display:block;font-size:4cqw;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-align:right;opacity:.85;margin-top:1.4cqw}
+.B .plate{height:40%;border-radius:3cqw;overflow:hidden;background:#f6efe0;
+  background-image:linear-gradient(rgba(36,28,41,.07) .3cqw,transparent .3cqw),linear-gradient(90deg,rgba(36,28,41,.07) .3cqw,transparent .3cqw);background-size:6cqw 6cqw}
+.B h3{margin:0;font-family:"Bricolage Grotesque",var(--f-ui);font-weight:800;font-size:8.6cqw;line-height:1;letter-spacing:-.01em;text-wrap:balance;padding:0 1cqw}
+.B .stats{display:flex;gap:1.4cqw;flex-wrap:wrap;padding:0 1cqw}
+.B .stats span{font-size:4.2cqw;font-weight:800;background:rgba(255,255,255,.18);border-radius:99cqw;padding:.6cqw 2.4cqw}
+.B .rules{background:#fffaf0;color:var(--ink);border-radius:3cqw;padding:2.4cqw 3cqw;font-size:5.1cqw;line-height:1.25;font-weight:500;flex:1;display:flex;flex-direction:column;gap:1.2cqw;overflow:hidden}
+.B .rules .bad{color:var(--monster);font-weight:700}
+.B .rules .flav{color:var(--ink-2);font-style:italic;font-size:4.6cqw}
+.B.mini{gap:3cqw;padding:5cqw}
+.B.mini header{padding:0}
+.B.mini .kind{font-size:8cqw;letter-spacing:.06em}
+.B.mini .big{font-size:30cqw}.B.mini .big small{display:none}
+.B.mini .plate{height:46%}
+.B.mini h3{font-size:14cqw}
+
+/* ---------- C: Woodcut ---------- */
+.C{background:#f3ead6;color:#17121a;display:flex;flex-direction:column;padding:4cqw;box-sizing:border-box;gap:2cqw;
+  box-shadow:inset 0 0 0 1.6cqw #17121a,inset 0 0 0 2.6cqw #f3ead6,inset 0 0 0 3cqw #17121a,0 1.2cqw 0 rgba(0,0,0,.35)}
+.C h3{margin:2.2cqw 1cqw 0;font-family:"Grenze Gotisch",var(--f-head);font-weight:700;font-size:10.5cqw;line-height:.95;text-align:center;text-wrap:balance}
+.C .band{display:flex;align-items:center;justify-content:center;gap:2cqw;background:var(--tc);color:#f3ead6;font-weight:800;font-size:4.6cqw;letter-spacing:.16em;text-transform:uppercase;padding:1.2cqw 2cqw;margin:0 -1cqw}
+.C .band b{font-family:"Grenze Gotisch",serif;font-size:8cqw;letter-spacing:0;line-height:1}
+.C .art{height:42%;border:.8cqw solid #17121a}
+.C .rules{font-family:Alegreya,Georgia,serif;font-size:5.2cqw;line-height:1.22;display:flex;flex-direction:column;gap:1.2cqw;flex:1;overflow:hidden;padding:0 1cqw}
+.C .rules .bad::before{content:"☠ ";color:var(--monster)}
+.C .rules .bad{font-weight:700}
+.C .rules .flav{font-style:italic;color:#4a3f4f;font-size:4.6cqw}
+.C .foot{display:flex;justify-content:space-between;font-size:4.2cqw;font-weight:800;letter-spacing:.1em;text-transform:uppercase;border-top:.6cqw solid #17121a;padding-top:1.2cqw}
+.C.mini{padding:6cqw;gap:3cqw}
+.C.mini h3{font-size:15cqw;margin-top:3cqw}
+.C.mini .band{font-size:8cqw;letter-spacing:.06em}.C.mini .band b{font-size:14cqw}
+.C.mini .art{height:46%}
+.C.mini .foot{display:none}
+
+/* ---------- current design, for comparison ---------- */
+.Z{background:var(--paper);color:var(--ink);display:flex;flex-direction:column;border-radius:8px}
+.Z .zt{background:var(--tc);color:#fff;font-size:9.5cqw;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:3cqw 6cqw;display:flex;justify-content:space-between}
+.Z .zi{height:34%;padding:6cqw}
+.Z .zn{font-family:var(--f-head);font-size:16cqw;line-height:1.02;padding:0 6cqw}
+@media (prefers-reduced-motion:no-preference){.cd{transition:transform .2s ease}.cd:hover{transform:translateY(-1.5cqw) rotate(-.6deg)}}
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Card designs</h1>
+    <p>Three directions for Crypt Crashers, drawn with real cards from the game. Each shows the full card you see when you tap one, then the small version that sits in your hand. All the creature and item art is generated from the card's name, so every one of the 128 cards gets its own picture.</p>
+    <div class="now"><div style="width:84px" id="current"></div><span>The current design, at hand size, for comparison.</span></div>
+  </header>
+
+  <section class="dir" id="dir-a">
+    <div class="dir-head"><span class="tag">A</span><h2>Lantern Tarot</h2></div>
+    <p class="why">Tall, ornate cards that feel like relics pulled from the crypt. A brass medallion carries the level or bonus, the art sits in an arched window lit like a torch, and the rules sit on a parchment panel.</p>
+    <ul class="notes"><li>Most atmosphere; matches the 3D table best.</li><li>Dense frame leaves less room for long rules text.</li></ul>
+    <p class="lbl">Full size</p><div class="row" data-style="A"></div>
+    <p class="lbl">In your hand</p><div class="row minis" data-style="A" data-mini="1"></div>
+  </section>
+
+  <section class="dir" id="dir-b">
+    <div class="dir-head"><span class="tag">B</span><h2>Field Guide</h2></div>
+    <p class="why">Clean and bold. The whole card takes its type's color, the key number is huge in the corner, and creatures sit on graph paper like specimens in a monster handbook. Built for reading at arm's length on a phone.</p>
+    <ul class="notes"><li>Easiest to read at hand size; you can tell types apart instantly.</li><li>Less moody than the 3D table around it.</li></ul>
+    <p class="lbl">Full size</p><div class="row" data-style="B"></div>
+    <p class="lbl">In your hand</p><div class="row minis" data-style="B" data-mini="1"></div>
+  </section>
+
+  <section class="dir" id="dir-c">
+    <div class="dir-head"><span class="tag">C</span><h2>Woodcut</h2></div>
+    <p class="why">Black ink on rough paper with a single spot color per type, like a printed broadsheet of dungeon notices. Hatched art, a blackletter name and a colored band for the type and number.</p>
+    <ul class="notes"><li>Most distinctive; prints well if you ever make a paper version.</li><li>Type is shown by one band of color, so it reads a little slower than B.</li></ul>
+    <p class="lbl">Full size</p><div class="row" data-style="C"></div>
+    <p class="lbl">In your hand</p><div class="row minis" data-style="C" data-mini="1"></div>
+  </section>
+
+  <footer><p>Tell me which direction you like, or mix them, for example <b>B's layout with A's art window</b>. I'll then apply it to every card in the game, in your hand, in pop-ups and on the 3D table.</p></footer>
+</div>
+
+<script>
+"use strict";
+/* five real cards from the game */
+const CARDS=[
+  {type:"monster",kind:"Monster",name:"Lich Intern",big:"8",bigLbl:"Level",stats:["2 treasures","+1 level"],rules:[],bad:"Bad Stuff: Lose 2 levels.",flav:"Unpaid, undead and deeply resentful.",foot:"Level 8"},
+  {type:"curse",kind:"Curse",name:"Taxman's Hex",big:"",bigLbl:"",stats:["Play on a rival"],rules:["The victim loses their most valuable equipped item."],flav:"",foot:"Curse"},
+  {type:"kin",kind:"Race",name:"Mothkin",big:"",bigLbl:"",stats:["One race at a time"],rules:["+3 in combat against monsters of level 10 or higher."],flav:"Drawn to torchlight, and to trouble.",foot:"Race"},
+  {type:"gear",kind:"Two hands · Big",name:"Greataxe of Overcompensation",big:"+4",bigLbl:"Bonus",stats:["600 gold","Big"],rules:["+4 in combat.","You can only have one Big item."],flav:"",foot:"600 gold"},
+  {type:"oneshot",kind:"One-shot",name:"Bottled Thunder",big:"+5",bigLbl:"Bonus",stats:["300 gold"],rules:["Play in any fight: +5 to either side, then discard it."],flav:"",foot:"300 gold"}
+];
+
+/* ---- seeded procedural art ---- */
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const HUES=[[142,90,180],[86,150,96],[54,140,150],[178,92,58],[120,110,150],[160,70,110]];
+let UID=0;
+function blob(cx,cy,r,n,R){const pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rr=r*(.82+R()*.32);pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.92]);}
+  let d="";for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];d+=(i?"":`M${((pts[n-1][0]+p[0])/2).toFixed(1)},${((pts[n-1][1]+p[1])/2).toFixed(1)} `)+`Q${p[0].toFixed(1)},${p[1].toFixed(1)} ${m[0].toFixed(1)},${m[1].toFixed(1)} `;}return d+"Z";}
+function art(card,style){
+  const R=rng(hash(card.name)),id="a"+(++UID),[h1,h2,h3]=HUES[Math.floor(R()*HUES.length)];
+  const body=`rgb(${h1},${h2},${h3})`,dark=`rgb(${h1*.55|0},${h2*.55|0},${h3*.55|0})`;
+  const ink=style==="C"?"#17121a":"#241c29",sw=style==="C"?2.4:style==="B"?1.8:1.2;
+  const fillMain=style==="C"?`url(#${id}h)`:style==="A"?`url(#${id}g)`:body;
+  const tc=getComputedStyle(document.documentElement).getPropertyValue("--"+card.type).trim();
+  let bg="",fig="";
+  if(style==="A")bg=`<radialGradient id="${id}l" cx="50%" cy="78%" r="75%"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".55"/><stop offset=".55" stop-color="#5a3a52" stop-opacity=".35"/><stop offset="1" stop-color="#0e0a12"/></radialGradient>`;
+  const defs=`<defs>${bg}<radialGradient id="${id}g" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="${body}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
+    <pattern id="${id}h" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="3.2" height="3.2" fill="#f3ead6"/><line x1="0" y1="0" x2="0" y2="3.2" stroke="#17121a" stroke-width="1.15"/></pattern>
+    <pattern id="${id}x" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="3" height="3" fill="#f3ead6"/><line x1="0" y1="0" x2="0" y2="3" stroke="#17121a" stroke-width=".7"/></pattern></defs>`;
+  const back=style==="A"?`<rect width="100" height="80" fill="url(#${id}l)"/><path d="M0 72 Q50 64 100 72 L100 80 L0 80Z" fill="#000" opacity=".35"/>`:style==="C"?`<rect width="100" height="80" fill="url(#${id}x)" opacity=".35"/>`:"";
+  if(card.type==="monster"){
+    const lv=parseInt(card.big)||5,r=17+Math.min(lv,20)*.55,cy=46;
+    let horns="";if(R()<.75){const hx=r*.55;horns=`<path d="M${50-hx},${cy-r*.7} q${-8-R()*6},${-14-R()*6} ${-2},${-22}" fill="none" stroke="${ink}" stroke-width="${sw*2.2}" stroke-linecap="round"/><path d="M${50+hx},${cy-r*.7} q${8+R()*6},${-14-R()*6} ${2},${-22}" fill="none" stroke="${ink}" stroke-width="${sw*2.2}" stroke-linecap="round"/>`;}
+    const ne=1+Math.floor(R()*3);let eyes="";
+    for(let i=0;i<ne;i++){const ex=50+(i-(ne-1)/2)*r*.55,ey=cy-r*.18+(ne===3&&i===1?-4:0),er=3.2+R()*2.4;
+      eyes+=`<circle cx="${ex}" cy="${ey}" r="${er}" fill="${style==="C"?"#f3ead6":"#fff8e6"}" stroke="${ink}" stroke-width="${sw*.7}"/><circle cx="${ex+R()*1.6-.8}" cy="${ey+.6}" r="${er*.45}" fill="${style==="C"?tc:"#160f19"}"/>`;}
+    const mw=r*.95,my=cy+r*.38,nt=5+Math.floor(R()*3);let teeth=`M${50-mw/2},${my}`;for(let i=0;i<nt;i++){const x0=50-mw/2+mw*i/nt,x1=x0+mw/nt;teeth+=` L${(x0+x1)/2},${my+4.2} L${x1},${my}`;}
+    const mouth=`<path d="M${50-mw/2},${my} Q50,${my+11} ${50+mw/2},${my}Z" fill="#1a0f17" stroke="${ink}" stroke-width="${sw*.7}"/><path d="${teeth}" fill="#fff8e6" stroke="${ink}" stroke-width=".5"/>`;
+    let spikes="";if(lv>=8)for(let i=0;i<4;i++){const x=50-r*.45+i*r*.3;spikes+=`<path d="M${x-3},${cy-r*.86} L${x},${cy-r*1.15-R()*3} L${x+3},${cy-r*.86}Z" fill="${fillMain}" stroke="${ink}" stroke-width="${sw*.7}"/>`;}
+    fig=`<ellipse cx="50" cy="75" rx="${r*1.05}" ry="3.2" fill="#000" opacity=".28"/>${horns}${spikes}<path d="${blob(50,cy,r,12,R)}" fill="${fillMain}" stroke="${ink}" stroke-width="${sw}"/>${eyes}${mouth}`;
+    if(style==="A")fig+=`<path d="${blob(50,cy,r,12,rng(hash(card.name)+7))}" fill="none" stroke="#ffcf8a" stroke-width=".6" opacity=".5" transform="translate(-1.2,-1.2)"/>`;
+  }else if(card.type==="curse"){
+    fig=`<g transform="translate(50 40)"><path d="M-30 0 Q0 -24 30 0 Q0 24 -30 0Z" fill="${style==="C"?"#f3ead6":"#efe4cc"}" stroke="${ink}" stroke-width="${sw}"/>
+    <circle r="10" fill="${style==="C"?`url(#${id}h)`:tc}" stroke="${ink}" stroke-width="${sw}"/><circle r="4" fill="#120c16"/>
+    ${[0,1,2,3,4,5,6,7].map(i=>{const a=i/8*Math.PI*2;return `<line x1="${Math.cos(a)*34}" y1="${Math.sin(a)*28}" x2="${Math.cos(a)*40}" y2="${Math.sin(a)*34}" stroke="${style==="C"?"#17121a":tc}" stroke-width="${sw}" stroke-linecap="round"/>`;}).join("")}
+    <path d="M-14 22 q14 10 28 0" fill="none" stroke="${style==="C"?"#17121a":tc}" stroke-width="${sw}" stroke-dasharray="2 2"/></g>`;
+  }else if(card.type==="kin"){
+    fig=`<ellipse cx="50" cy="77" rx="24" ry="3" fill="#000" opacity=".25"/>
+    <path d="M30 80 Q30 56 50 54 Q70 56 70 80Z" fill="${fillMain}" stroke="${ink}" stroke-width="${sw}"/>
+    <path d="M40 30 q-14 -22 -26 -10 q8 4 20 16" fill="${style==="C"?"#f3ead6":"#e7dcc2"}" stroke="${ink}" stroke-width="${sw*.8}"/><path d="M60 30 q14 -22 26 -10 q-8 4 -20 16" fill="${style==="C"?"#f3ead6":"#e7dcc2"}" stroke="${ink}" stroke-width="${sw*.8}"/>
+    <circle cx="50" cy="40" r="14" fill="${fillMain}" stroke="${ink}" stroke-width="${sw}"/>
+    <path d="M45 27 q-4 -10 -10 -12 M55 27 q4 -10 10 -12" fill="none" stroke="${ink}" stroke-width="${sw*.8}" stroke-linecap="round"/>
+    <circle cx="45" cy="40" r="3.2" fill="#fff8e6" stroke="${ink}" stroke-width=".6"/><circle cx="55" cy="40" r="3.2" fill="#fff8e6" stroke="${ink}" stroke-width=".6"/><circle cx="45" cy="40.5" r="1.6" fill="#120c16"/><circle cx="55" cy="40.5" r="1.6" fill="#120c16"/>`;
+  }else if(card.type==="gear"){
+    const metal=style==="C"?`url(#${id}h)`:style==="A"?`url(#${id}g)`:"#b9b4c2";
+    fig=`<ellipse cx="50" cy="75" rx="30" ry="3" fill="#000" opacity=".25"/><g transform="rotate(-28 50 42)">
+    <rect x="48" y="16" width="4.5" height="58" rx="2" fill="#7a5226" stroke="${ink}" stroke-width="${sw*.8}"/>
+    <path d="M50 18 C 26 14 18 30 24 44 C 34 38 44 38 50 40Z" fill="${metal}" stroke="${ink}" stroke-width="${sw}"/>
+    <path d="M52.5 18 C 76 14 84 30 78 44 C 68 38 58 38 52.5 40Z" fill="${metal}" stroke="${ink}" stroke-width="${sw}"/>
+    <circle cx="50.2" cy="29" r="3.2" fill="${tc}" stroke="${ink}" stroke-width=".6"/></g>`;
+  }else{
+    const liq=style==="C"?tc:`hsl(${200+R()*80},70%,55%)`;
+    fig=`<ellipse cx="50" cy="76" rx="20" ry="3" fill="#000" opacity=".25"/>
+    <path d="M44 12 h12 v14 q16 8 16 26 q0 22 -22 22 q-22 0 -22 -22 q0 -18 16 -26Z" fill="${style==="C"?"#f3ead6":"#e9f1f2"}" fill-opacity="${style==="C"?1:.85}" stroke="${ink}" stroke-width="${sw}"/>
+    <path d="M29 50 q0 22 21 22 q21 0 21 -22 q-10 5 -21 0 q-11 -5 -21 0Z" fill="${liq}" stroke="${ink}" stroke-width="${sw*.6}"/>
+    <path d="M50 34 l-6 12 h6 l-4 12 l12 -16 h-6 l4 -8Z" fill="#ffe46b" stroke="${ink}" stroke-width=".8"/>
+    <rect x="42" y="8" width="16" height="6" rx="2" fill="#7a5226" stroke="${ink}" stroke-width="${sw*.8}"/>`;
+  }
+  return `<svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${card.name}">${defs}${back}${fig}</svg>`;
+}
+
+/* ---- card markup per direction ---- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function rulesHTML(c){return `<div class="rules">${c.rules.map(r=>`<p>${esc(r)}</p>`).join("")}${c.bad?`<p class="bad">${esc(c.bad)}</p>`:""}${c.flav?`<p class="flav">${esc(c.flav)}</p>`:""}</div>`;}
+function cardA(c,mini){return `<article class="cd A t-${c.type}${mini?" mini":""}"><div class="fr">${c.big?`<div class="medal">${esc(c.big)}<small>${esc(c.bigLbl)}</small></div>`:""}
+  <div class="art">${art(c,"A")}</div><div class="ribbon">${esc(c.name)}</div><div class="type">${esc(c.kind)}</div>${rulesHTML(c)}
+  <div class="foot"><span class="gem"></span><span class="foot-txt">${c.type==="monster"?`<span class="coin">${c.stats[0].split(" ")[0]}</span> treasures`:esc(c.foot)}</span><span class="gem"></span></div></div></article>`;}
+function cardB(c,mini){return `<article class="cd B t-${c.type}${mini?" mini":""}"><header><span class="kind">${esc(mini?c.kind.split(" · ")[0]:c.kind)}</span>${c.big?`<span class="big">${esc(c.big)}<small>${esc(c.bigLbl)}</small></span>`:""}</header>
+  <div class="plate">${art(c,"B")}</div><h3>${esc(c.name)}</h3><div class="stats">${c.stats.map(s=>`<span>${esc(s)}</span>`).join("")}</div>${rulesHTML(c)}</article>`;}
+function cardC(c,mini){return `<article class="cd C t-${c.type}${mini?" mini":""}"><h3>${esc(c.name)}</h3><div class="art">${art(c,"C")}</div>
+  <div class="band">${esc(mini?c.kind.split(" · ")[0]:c.kind)}${c.big?` <b>${esc(c.big)}</b>`:""}</div>${rulesHTML(c)}<div class="foot"><span>${esc(c.foot)}</span><span>Crypt Crashers</span></div></article>`;}
+const MAKE={A:cardA,B:cardB,C:cardC};
+document.querySelectorAll(".row[data-style]").forEach(row=>{
+  const st=row.dataset.style,mini=row.dataset.mini==="1";
+  row.innerHTML=CARDS.map(c=>`<div class="slot">${MAKE[st](c,mini)}</div>`).join("");
+});
+/* the current hand-size card, for comparison */
+const cur=CARDS[0];
+document.getElementById("current").innerHTML=`<div class="slot"><article class="cd Z t-${cur.type}"><div class="zt"><span>Monster</span><span>L8</span></div><div class="zi"><svg viewBox="0 0 24 24" fill="none" stroke="var(--monster)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 16 0v9l-2.7-2-2.6 2-2.7-2-2.6 2L4.7 18 4 20z"/><circle cx="9" cy="10.5" r="1.3"/><circle cx="15" cy="10.5" r="1.3"/></svg></div><div class="zn">${cur.name}</div></article></div>`;
+</script>
